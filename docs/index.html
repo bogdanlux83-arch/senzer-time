@@ -612,6 +612,8 @@
       -webkit-backdrop-filter: blur(6px);
     }
     .overlay.show { display: flex; }
+    /* Update popup sits in the middle of the screen on every device */
+    #updateOverlay { align-items: center; padding-bottom: 1rem; }
     .sheet {
       width: min(420px, 100%);
       padding: 1.3rem 1.2rem 1.1rem;
@@ -1558,7 +1560,8 @@
         return;
       }
       pendingVersion = info.latest;
-      $("#updateNote").textContent = `${info.note ? info.note + " " : ""}Tap Update to continue.`;
+      const note = String(info.note || "").trim();
+      $("#updateNote").textContent = `${note ? note + (/[.!?…]$/.test(note) ? " " : ". ") : ""}Tap Update to continue.`;
       overlay.classList.add("show");
       document.body.classList.add("update-locked");
     };
@@ -1614,7 +1617,7 @@
     }
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js?v=4").then((reg) => {
+      navigator.serviceWorker.register("./sw.js?v=5").then((reg) => {
         reg.update().catch(() => {});
       }).catch(() => {});
     }
