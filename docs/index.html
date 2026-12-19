@@ -91,6 +91,7 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
       }
     }
@@ -645,6 +646,163 @@
       outline-offset: 2px;
     }
 
+    /* Larger text (Settings → Larger text): everything is sized in rem, so it all scales together */
+    html.big-text { font-size: 118%; }
+
+    /* Live dot next to the greeting */
+    @keyframes livePulse {
+      0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.55); }
+      70% { box-shadow: 0 0 0 0.5rem rgba(74, 222, 128, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+    }
+    .live-dot {
+      display: inline-block;
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 50%;
+      background: #4ade80;
+      margin-right: 0.45rem;
+      vertical-align: 0.05em;
+      animation: livePulse 2s ease-out infinite;
+    }
+    body.light .live-dot { background: #16a34a; }
+
+    /* How far through the day a place is */
+    .daybar { height: 0.35rem; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+    body.light .daybar { background: rgba(20, 83, 45, 0.12); }
+    .daybar i {
+      display: block;
+      height: 100%;
+      width: 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #86efac, #16a34a);
+      transition: width 0.6s var(--ease-out);
+    }
+    .hero-day { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.6rem; }
+    .hero-day .daybar { flex: 1; max-width: 260px; }
+    .hero-day span { font-size: 0.74rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
+    .scard .daybar { margin-top: 0.65rem; height: 0.28rem; }
+
+    /* What part of the day it is there: green = daytime, amber = early/evening, grey = night */
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      margin-top: 0.5rem;
+      padding: 0.22rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #a5b4c7;
+      background: rgba(148, 163, 184, 0.14);
+    }
+    .status::before { content: ""; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: currentColor; }
+    .status.on { color: #86efac; background: rgba(34, 197, 94, 0.16); }
+    .status.mid { color: #fcd34d; background: rgba(245, 158, 11, 0.14); }
+    body.light .status { color: #475569; background: rgba(100, 116, 139, 0.14); }
+    body.light .status.on { color: #15803d; background: rgba(34, 197, 94, 0.14); }
+    body.light .status.mid { color: #b45309; background: rgba(245, 158, 11, 0.16); }
+
+    /* Star + remove buttons: same look, bigger touch area */
+    .star, .scard .remove { position: relative; }
+    .star::after, .scard .remove::after { content: ""; position: absolute; inset: -0.45rem -0.3rem; }
+    @keyframes starPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.5) rotate(-14deg); }
+      100% { transform: scale(1); }
+    }
+    .star.pop { animation: starPop 0.42s var(--ease-out); }
+    .empty .btn { margin-top: 0.85rem; }
+
+    /* "Saved Tokyo · Undo" message above the tab bar */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      max-width: calc(100% - 2rem);
+      padding: 0.55rem 0.6rem 0.55rem 1rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #0c1d14;
+      color: #f5fff8;
+      font-size: 0.88rem;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 0.8rem);
+      transition: opacity 0.25s ease, transform 0.25s var(--ease-out);
+    }
+    .toast.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+    .toast span { overflow: hidden; text-overflow: ellipsis; }
+    .toast button {
+      appearance: none;
+      border: 0;
+      flex: 0 0 auto;
+      font: inherit;
+      font-weight: 800;
+      color: #86efac;
+      background: rgba(134, 239, 172, 0.18);
+      padding: 0.4rem 0.85rem;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    /* Converter: drag through the day */
+    .day-slider { margin: 0 0 0.9rem; }
+    .day-range {
+      -webkit-appearance: none;
+      appearance: none;
+      display: block;
+      width: 100%;
+      height: 2rem;
+      margin: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    .day-range::-webkit-slider-runnable-track {
+      height: 0.6rem;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0b2447 0%, #1d4ed8 22%, #fbbf24 40%, #fde68a 52%, #fb923c 72%, #1e3a8a 88%, #0b2447 100%);
+    }
+    .day-range::-moz-range-track {
+      height: 0.6rem;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0b2447 0%, #1d4ed8 22%, #fbbf24 40%, #fde68a 52%, #fb923c 72%, #1e3a8a 88%, #0b2447 100%);
+    }
+    .day-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 1.7rem;
+      height: 1.7rem;
+      margin-top: -0.55rem;
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid #16a34a;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+    .day-range::-moz-range-thumb {
+      width: 1.4rem;
+      height: 1.4rem;
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid #16a34a;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+    .day-range:focus-visible { outline: 2px solid rgba(134, 239, 172, 0.85); outline-offset: 2px; border-radius: 999px; }
+    .day-ticks {
+      display: flex;
+      justify-content: space-between;
+      padding: 0 0.15rem;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
     /* Date/time field: iPhone Safari lets it spill out of its card unless it is reset */
     input.field[type="datetime-local"] {
       -webkit-appearance: none;
@@ -750,6 +908,7 @@
       }
       body.light .tabbar { border-color: rgba(20, 83, 45, 0.18); box-shadow: 0 14px 34px rgba(20, 83, 45, 0.16); }
       .tabbar button { font-size: 0.72rem; border-radius: 20px; }
+      .toast { bottom: 6.8rem; }
       .overlay { align-items: center; }
     }
     @media (min-width: 900px) and (max-width: 1100px) {
@@ -855,6 +1014,9 @@
     body.simple .tabbar button.glass-press .tab-ico,
     body.simple .tabbar button:active .tab-ico { transform: none; }
     body.simple .sheet { border-radius: 18px; background: #0b1710; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4); }
+    body.simple .daybar i { background: var(--solid); }
+    body.simple .toast { background: #0b1710; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35); }
+    body.simple .day-range::-webkit-slider-thumb { border-color: var(--solid); box-shadow: none; }
     @media (min-width: 900px) {
       body.simple .zone-list { column-gap: 2.2rem; }
       body.simple .tabbar { border: 1px solid var(--hair); }
@@ -914,18 +1076,22 @@
         <circle class="dot" cx="50" cy="50" r="3.4"/>
       </svg>
       <div>
-        <div class="kicker">Your time</div>
+        <div class="kicker"><span class="live-dot" aria-hidden="true"></span><span id="heroGreet">Your time</span></div>
         <div class="hero-time" id="heroTime">--:--</div>
         <div class="hero-meta" id="heroMeta">Loading…</div>
+        <div class="hero-day" aria-hidden="true">
+          <div class="daybar"><i id="heroDayFill"></i></div>
+          <span id="heroDayText"></span>
+        </div>
       </div>
     </section>
 
     <section class="tab-panel active" id="panelWorld" data-panel="world">
       <div class="kicker">World</div>
-      <h2 class="heading">All time zones</h2>
+      <h2 class="heading">World clock</h2>
       <input class="search" id="zoneSearch" type="search" placeholder="Search a city, country or zone…" autocomplete="off" enterkeyhint="search">
       <div class="chips" id="regionChips" role="group" aria-label="Filter by region"></div>
-      <p class="count-note" id="zoneCount"></p>
+      <p class="count-note" id="zoneCount" aria-live="polite"></p>
       <div class="zone-list" id="zoneList"></div>
       <div class="more-box" id="zoneMore" hidden></div>
     </section>
@@ -947,6 +1113,11 @@
         <select class="field" id="convFrom"></select>
         <label class="field-label" for="convWhen">Date &amp; time there</label>
         <input class="field" id="convWhen" type="datetime-local">
+        <label class="field-label" for="convSlide">Drag to scan the day</label>
+        <div class="day-slider">
+          <input class="day-range" id="convSlide" type="range" min="0" max="1425" step="15" value="720">
+          <div class="day-ticks" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+        </div>
         <div class="btn-row">
           <button type="button" class="btn" id="convNow">Now</button>
           <button type="button" class="btn ghost" id="convPlus1">+1 hour</button>
@@ -978,6 +1149,10 @@
           <div><strong>Simple look</strong><span>Flat and calm, without the glow effects.</span></div>
           <button type="button" class="toggle" id="togSimple" aria-label="Simple look"><i></i></button>
         </div>
+        <div class="setting-row">
+          <div><strong>Larger text</strong><span>Makes everything bigger and easier to read.</span></div>
+          <button type="button" class="toggle" id="togBig" aria-label="Larger text"><i></i></button>
+        </div>
       </div>
       <div class="card block block-pad">
         <span class="label">Install the app</span>
@@ -996,6 +1171,11 @@
       <p class="foot" id="footNote">Senzer Time · Copyright © 2026 Senzer</p>
     </section>
   </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button type="button" id="toastUndo">Undo</button>
+  </div>
 
   <nav class="tabbar" id="tabbar" aria-label="Sections">
     <button type="button" class="active" data-tab="world"><span class="tab-ico">🌍</span>World</button>
@@ -1102,7 +1282,7 @@
 
     const savedSettings = loadJSON(SETTINGS_KEY, {});
     const settings = Object.assign(
-      { h24: true, secs: true, light: false, simple: false },
+      { h24: true, secs: true, light: false, simple: false, big: false },
       savedSettings && typeof savedSettings === "object" ? savedSettings : {}
     );
     let favs = loadJSON(FAVS_KEY, null);
@@ -1218,10 +1398,18 @@
       if (a === b) return "Today";
       return a > b ? "Tomorrow" : "Yesterday";
     };
-    const isNight = (d) => {
+    // What part of the day it is for a wall-clock time: icon, short label and a colour tone
+    const dayStatus = (d) => {
       const h = d.getUTCHours();
-      return h < 6 || h >= 18;
+      const weekend = d.getUTCDay() === 0 || d.getUTCDay() === 6;
+      if (h < 6 || h >= 22) return { icon: "🌙", label: "Night-time", tone: "off", night: true };
+      if (h < 9) return { icon: "🌅", label: "Early morning", tone: "mid", night: false };
+      if (h < 17) return { icon: "☀️", label: weekend ? "Daytime" : "Working hours", tone: "on", night: false };
+      return { icon: "🌇", label: "Evening", tone: "mid", night: false };
     };
+    const greeting = (h) =>
+      h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : h < 22 ? "Good evening" : "Good night";
+    const dayPct = (d) => ((d.getUTCHours() * 60 + d.getUTCMinutes()) * 60 + d.getUTCSeconds()) / 864;
     const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
     /* ---------- Hero (your time) ---------- */
@@ -1243,6 +1431,10 @@
       $("#heroTime").innerHTML = `${t.main}${t.ampm ? `<small>${t.ampm}</small>` : ""}`;
       const info = zoneInfo(LOCAL_ZONE);
       $("#heroMeta").textContent = `${fmtDate(d)} · ${info.label} · ${fmtOffset(offOf(LOCAL_ZONE))}`;
+      $("#heroGreet").textContent = `${greeting(d.getUTCHours())} · your time`;
+      const pct = dayPct(d);
+      $("#heroDayFill").style.width = `${pct.toFixed(2)}%`;
+      $("#heroDayText").textContent = `${Math.floor(pct)}% of today gone`;
       const s = d.getUTCSeconds();
       const m = d.getUTCMinutes() + s / 60;
       const h = (d.getUTCHours() % 12) + m / 60;
@@ -1252,7 +1444,17 @@
     };
 
     /* ---------- World list ---------- */
-    let activeRegion = "All";
+    // The World tab opens on a short list of big cities; "All" and the regions hold everything else.
+    // Older spellings are listed too because Chrome still reports them.
+    const POPULAR = new Set([
+      "UTC", "Europe/London", "Europe/Paris", "Europe/Berlin", "Europe/Madrid", "Europe/Rome", "Europe/Bucharest",
+      "Europe/Istanbul", "Europe/Moscow", "Africa/Cairo", "Africa/Lagos", "Africa/Johannesburg", "Asia/Dubai",
+      "Asia/Kolkata", "Asia/Calcutta", "Asia/Bangkok", "Asia/Singapore", "Asia/Hong_Kong", "Asia/Shanghai",
+      "Asia/Seoul", "Asia/Tokyo", "Australia/Sydney", "Pacific/Auckland", "Pacific/Honolulu",
+      "America/Los_Angeles", "America/Denver", "America/Chicago", "America/New_York", "America/Toronto",
+      "America/Mexico_City", "America/Sao_Paulo", "America/Argentina/Buenos_Aires", "America/Buenos_Aires",
+    ]);
+    let activeRegion = "Popular";
     let rowRefs = [];
 
     // Your own zone is pinned first, then everything runs west → east
@@ -1263,9 +1465,9 @@
 
     const renderRegionChips = () => {
       const present = new Set(ZONES.map((z) => zoneInfo(z).region));
-      const regions = ["All", ...REGION_ORDER.filter((r) => present.has(r))];
+      const regions = ["Popular", "All", ...REGION_ORDER.filter((r) => present.has(r))];
       $("#regionChips").innerHTML = regions.map((r) =>
-        `<button type="button" class="chip${r === activeRegion ? " active" : ""}" data-region="${r}">${r === "America" ? "Americas" : r}</button>`
+        `<button type="button" class="chip${r === activeRegion ? " active" : ""}" data-region="${r}" aria-pressed="${r === activeRegion}">${r === "America" ? "Americas" : r}</button>`
       ).join("");
     };
 
@@ -1279,7 +1481,7 @@
           <div class="zdn" aria-hidden="true"></div>
           <div class="zmain"><strong>${escapeHtml(info.label)}${z === LOCAL_ZONE ? " · you" : ""}</strong><span class="zsub"></span></div>
           <div class="ztime"><b></b><small></small></div>
-          <button type="button" class="star${fav ? " on" : ""}" data-star="${escapeHtml(z)}" aria-label="${fav ? "Remove from saved" : "Save"} ${escapeHtml(info.label)}">${fav ? "★" : "☆"}</button>
+          <button type="button" class="star${fav ? " on" : ""}" data-star="${escapeHtml(z)}" aria-pressed="${fav}" aria-label="Save ${escapeHtml(info.label)}">${fav ? "★" : "☆"}</button>
         </div>`;
       }).join("");
       rowRefs = $$(".zrow", list).map((el) => ({
@@ -1306,18 +1508,20 @@
       revealAll = false;
     };
 
-    const renderMore = (matched, shown) => {
+    const renderMore = (matched, shown, popular) => {
       const box = $("#zoneMore");
       const left = matched - shown;
+      // From the short Popular list there is always a way on to the full list
+      const browseAll = popular
+        ? `<button type="button" class="btn ghost" data-more="browse">Browse all ${ZONES.length} time zones</button>`
+        : "";
       if (left <= 0) {
-        if (matched > PAGE_SIZE) {
-          box.hidden = false;
-          box.innerHTML = `<p class="more-note">That’s all ${matched} time zones.</p>
-            <button type="button" class="btn ghost" data-more="less">Show less</button>`;
-        } else {
-          box.hidden = true;
-          box.innerHTML = "";
-        }
+        const less = matched > PAGE_SIZE
+          ? `<p class="more-note">That’s all ${matched}.</p>
+            <button type="button" class="btn ghost" data-more="less">Show less</button>`
+          : "";
+        box.hidden = !(less || (browseAll && matched));
+        box.innerHTML = box.hidden ? "" : less + browseAll;
         return;
       }
       const next = Math.min(PAGE_SIZE, left);
@@ -1325,7 +1529,7 @@
       if (moreClicks >= ASK_AFTER) {
         box.innerHTML = `<div class="card more-ask">
             <strong>Do you want to reveal it all?</strong>
-            <p>${left} more time zone${left === 1 ? " is" : "s are"} still hidden.</p>
+            <p>${left} more ${left === 1 ? "is" : "are"} still hidden.</p>
             <div class="btn-row">
               <button type="button" class="btn" data-more="all">Yes, reveal all</button>
               <button type="button" class="btn ghost" data-more="page">Just ${next} more</button>
@@ -1333,18 +1537,34 @@
           </div>`;
       } else {
         box.innerHTML = `<button type="button" class="btn" data-more="page">Show ${next} more</button>
-          <p class="more-note">${left} still hidden</p>`;
+          <p class="more-note">${left} still hidden</p>${browseAll}`;
       }
+    };
+
+    const setRegion = (region) => {
+      activeRegion = region;
+      $$("#regionChips .chip").forEach((x) => {
+        const on = x.dataset.region === region;
+        x.classList.toggle("active", on);
+        x.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      resetPaging();
+      applyFilter();
     };
 
     const applyFilter = () => {
       const q = ($("#zoneSearch").value || "").trim().toLowerCase();
       const words = q ? q.split(/\s+/) : [];
+      // Typing a search always looks through every zone, even from the short Popular list
+      const region = activeRegion === "Popular" && words.length ? "All" : activeRegion;
+      const popular = region === "Popular";
       let matched = 0;
       let shown = 0;
       rowRefs.forEach((r) => {
         const info = zoneInfo(r.z);
-        const ok = (activeRegion === "All" || info.region === activeRegion) && words.every((w) => info.hay.includes(w));
+        const inRegion = region === "All"
+          || (popular ? POPULAR.has(r.z) || r.z === LOCAL_ZONE : info.region === region);
+        const ok = inRegion && words.every((w) => info.hay.includes(w));
         let vis = false;
         if (ok) {
           matched++;
@@ -1354,12 +1574,15 @@
         r.el.style.display = vis ? "" : "none";
         r.visible = vis;
       });
+      const noun = popular
+        ? `popular ${matched === 1 ? "city" : "cities"}`
+        : `time zone${matched === 1 ? "" : "s"}`;
       $("#zoneCount").textContent = !matched
         ? ""
         : shown < matched
-          ? `Showing ${shown} of ${matched} time zones · sorted west → east`
-          : `${matched} time zone${matched === 1 ? "" : "s"} · sorted west → east`;
-      renderMore(matched, shown);
+          ? `Showing ${shown} of ${matched} ${noun} · sorted west → east`
+          : `${matched} ${noun} · sorted west → east`;
+      renderMore(matched, shown, popular);
       let empty = $("#zoneEmpty");
       if (!matched) {
         if (!empty) {
@@ -1387,17 +1610,17 @@
         const info = zoneInfo(r.z);
         const sub = r.z === LOCAL_ZONE
           ? `${info.place} · ${fmtOffset(offOf(r.z))}`
-          : `${info.place} · ${fmtOffset(offOf(r.z))} · ${fmtDiff(r.z)}`;
+          : `${fmtDiff(r.z)} · ${info.place} · ${fmtOffset(offOf(r.z))}`;
         if (sub !== r.last.sub) { r.sub.textContent = sub; r.last.sub = sub; }
         const rd = relDay(d, localWall);
         const day = rd === "Today" ? fmtDate(d) : rd;
         if (day !== r.last.day) { r.day.textContent = day; r.last.day = day; }
-        const night = isNight(d);
-        const dn = night ? "🌙" : "☀️";
-        if (dn !== r.last.dn) {
-          r.dn.textContent = dn;
-          r.dn.classList.toggle("night", night);
-          r.last.dn = dn;
+        const st = dayStatus(d);
+        if (st.icon !== r.last.dn) {
+          r.dn.textContent = st.icon;
+          r.dn.classList.toggle("night", st.night);
+          r.dn.title = st.label;
+          r.last.dn = st.icon;
         }
       });
     };
@@ -1405,24 +1628,53 @@
     /* ---------- Saved ---------- */
     const saveFavs = () => saveJSON(FAVS_KEY, favs);
 
-    const toggleFav = (z) => {
+    // Short confirmation above the tab bar, with an Undo for the last save/remove
+    let toastTimer = 0;
+    let toastUndo = null;
+    const hideToast = () => {
+      $("#toast").classList.remove("show");
+      toastUndo = null;
+    };
+    const showToast = (text, undo) => {
+      $("#toastText").textContent = text;
+      $("#toastUndo").hidden = !undo;
+      toastUndo = undo || null;
+      $("#toast").classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(hideToast, 4000);
+    };
+
+    // quiet: no message (used by Undo). at: put a re-saved clock back where it was.
+    const toggleFav = (z, { quiet = false, at = -1 } = {}) => {
       const i = favs.indexOf(z);
       if (i >= 0) favs.splice(i, 1);
+      else if (at >= 0 && at <= favs.length) favs.splice(at, 0, z);
       else favs.push(z);
       saveFavs();
+      const on = i < 0;
       $$(`.star[data-star="${CSS.escape(z)}"]`).forEach((b) => {
-        const on = favs.includes(z);
         b.classList.toggle("on", on);
         b.textContent = on ? "★" : "☆";
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+        if (on && !quiet) {
+          b.classList.remove("pop");
+          void b.offsetWidth;
+          b.classList.add("pop");
+        }
       });
       renderSaved();
       renderConvert();
+      if (!quiet) {
+        const name = zoneInfo(z).label;
+        showToast(on ? `Saved ${name}` : `Removed ${name}`, () => toggleFav(z, { quiet: true, at: i }));
+      }
     };
 
     const renderSaved = () => {
       const grid = $("#savedGrid");
       if (!favs.length) {
-        grid.innerHTML = `<div class="card empty" style="grid-column:1/-1">No saved clocks yet. Go to <strong>World</strong> and tap ☆ next to a city.</div>`;
+        grid.innerHTML = `<div class="card empty" style="grid-column:1/-1">No saved clocks yet. Tap ☆ next to any city to keep it here.<br>
+          <button type="button" class="btn" data-goto="world">Browse cities</button></div>`;
         return;
       }
       grid.innerHTML = favs.map((z) => {
@@ -1432,6 +1684,8 @@
             <button type="button" class="remove" data-unsave="${escapeHtml(z)}" aria-label="Remove ${escapeHtml(info.label)}">✕</button></div>
           <div class="big"></div>
           <div class="meta"><span class="sdate"></span><br><span class="diff"></span></div>
+          <span class="status"></span>
+          <div class="daybar" aria-hidden="true"><i></i></div>
         </div>`;
       }).join("");
       updateSaved(Date.now());
@@ -1445,8 +1699,13 @@
         const t = fmtTime(d, { secs: false });
         $(".big", card).textContent = t.ampm ? `${t.main} ${t.ampm}` : t.main;
         const rd = relDay(d, localWall);
-        $(".sdate", card).textContent = `${isNight(d) ? "🌙" : "☀️"} ${rd === "Today" ? fmtDate(d) : rd + " · " + fmtDate(d)}`;
+        const st = dayStatus(d);
+        $(".sdate", card).textContent = `${st.icon} ${rd === "Today" ? fmtDate(d) : rd + " · " + fmtDate(d)}`;
         $(".diff", card).textContent = `${fmtOffset(offOf(z))} · ${fmtDiff(z)}`;
+        const pill = $(".status", card);
+        pill.className = `status ${st.tone}`;
+        pill.textContent = st.label;
+        $(".daybar i", card).style.width = `${dayPct(d).toFixed(1)}%`;
       });
     };
 
@@ -1478,6 +1737,15 @@
       renderConvert();
     };
 
+    // Keep the day slider in step with the date & time field
+    const syncSlider = () => {
+      const m = /T(\d{2}):(\d{2})/.exec($("#convWhen").value || "");
+      if (!m) return;
+      const slide = $("#convSlide");
+      slide.value = String(Math.min(1425, Math.round((+m[1] * 60 + +m[2]) / 15) * 15));
+      slide.setAttribute("aria-valuetext", `${m[1]}:${m[2]}`);
+    };
+
     const renderConvert = () => {
       const from = $("#convFrom").value || LOCAL_ZONE;
       const inst = instantFromWall(from, $("#convWhen").value);
@@ -1486,10 +1754,12 @@
         out.innerHTML = `<div class="card empty">Pick a date and time above.</div>`;
         return;
       }
+      syncSlider();
       const fromWall = new Date(inst + offsetMin(from, new Date(inst)) * 60000);
       const targets = [LOCAL_ZONE, ...favs].filter((z, i, a) => a.indexOf(z) === i && z !== from);
       if (!targets.length) {
-        out.innerHTML = `<div class="card empty">Save some clocks in World to compare them here.</div>`;
+        out.innerHTML = `<div class="card empty">Save a few clocks and they’ll line up here to compare.<br>
+          <button type="button" class="btn" data-goto="world">Browse cities</button></div>`;
         return;
       }
       out.innerHTML = targets.map((z) => {
@@ -1499,9 +1769,10 @@
         const t = fmtTime(d, { secs: false });
         const rd = relDay(d, fromWall);
         const rel = rd === "Today" ? "same day" : rd === "Tomorrow" ? "next day" : "day before";
+        const st = dayStatus(d);
         return `<div class="card zrow">
-          <div class="zdn${isNight(d) ? " night" : ""}" aria-hidden="true">${isNight(d) ? "🌙" : "☀️"}</div>
-          <div class="zmain"><strong>${escapeHtml(info.label)}${z === LOCAL_ZONE ? " · you" : ""}</strong><span>${escapeHtml(info.place)} · ${fmtOffset(off)}</span></div>
+          <div class="zdn${st.night ? " night" : ""}" aria-hidden="true">${st.icon}</div>
+          <div class="zmain"><strong>${escapeHtml(info.label)}${z === LOCAL_ZONE ? " · you" : ""}</strong><span>${st.label} · ${escapeHtml(info.place)} · ${fmtOffset(off)}</span></div>
           <div class="ztime"><b>${t.ampm ? `${t.main} ${t.ampm}` : t.main}</b><small>${fmtDate(d)} · ${rel}</small></div>
           <span></span>
         </div>`;
@@ -1522,12 +1793,17 @@
       document.body.classList.toggle("light", !!settings.light);
       document.body.classList.toggle("simple", !!settings.simple);
       document.body.classList.toggle("secs", !!settings.secs);
+      document.documentElement.classList.toggle("big-text", !!settings.big);
       const meta = document.querySelector('meta[name="theme-color"]');
       if (meta) meta.setAttribute("content", settings.light ? "#eff8f2" : settings.simple ? "#050c08" : "#15803d");
-      [["#tog24", settings.h24], ["#togSecs", settings.secs], ["#togLight", settings.light], ["#togSimple", settings.simple]].forEach(([sel, on]) => {
+      [
+        ["#tog24", settings.h24], ["#togSecs", settings.secs], ["#togLight", settings.light],
+        ["#togSimple", settings.simple], ["#togBig", settings.big],
+      ].forEach(([sel, on]) => {
         const b = $(sel);
         b.classList.toggle("on", !!on);
-        b.setAttribute("aria-pressed", on ? "true" : "false");
+        b.setAttribute("role", "switch");
+        b.setAttribute("aria-checked", on ? "true" : "false");
       });
       saveJSON(SETTINGS_KEY, settings);
     };
@@ -1621,15 +1897,34 @@
     $("#regionChips").addEventListener("click", (e) => {
       const c = e.target.closest(".chip[data-region]");
       if (!c) return;
-      activeRegion = c.dataset.region;
-      $$("#regionChips .chip").forEach((x) => x.classList.toggle("active", x === c));
-      resetPaging();
-      applyFilter();
+      setRegion(c.dataset.region);
+    });
+    $("#toastUndo").addEventListener("click", () => {
+      const undo = toastUndo;
+      hideToast();
+      if (undo) undo();
+    });
+    // Buttons inside empty states ("Browse cities") jump to a tab
+    document.addEventListener("click", (e) => {
+      const g = e.target.closest("[data-goto]");
+      if (g) setTab(g.dataset.goto);
+    });
+    $("#convSlide").addEventListener("input", (e) => {
+      const mins = +e.target.value;
+      const from = $("#convFrom").value || LOCAL_ZONE;
+      const date = ($("#convWhen").value || toLocalInputValue(wallAt(from))).slice(0, 10);
+      $("#convWhen").value = `${date}T${pad(Math.floor(mins / 60))}:${pad(mins % 60)}`;
+      renderConvert();
     });
     $("#zoneMore").addEventListener("click", (e) => {
       const b = e.target.closest("[data-more]");
       if (!b) return;
       const kind = b.dataset.more;
+      if (kind === "browse") {
+        setRegion("All");
+        $("#zoneSearch").scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
       if (kind === "page") {
         pageLimit += PAGE_SIZE;
         moreClicks++;
@@ -1687,6 +1982,7 @@
     $("#togSecs").addEventListener("click", () => toggleSetting("secs"));
     $("#togLight").addEventListener("click", () => toggleSetting("light"));
     $("#togSimple").addEventListener("click", () => toggleSetting("simple"));
+    $("#togBig").addEventListener("click", () => toggleSetting("big"));
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
         lastMinute = -1;
@@ -1816,7 +2112,7 @@
     }
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js?v=6").then((reg) => {
+      navigator.serviceWorker.register("./sw.js?v=7").then((reg) => {
         reg.update().catch(() => {});
       }).catch(() => {});
     }
