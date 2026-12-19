@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Senzer Time</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Senzer Time">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#7e22ce">
+  <meta name="description" content="Senzer Time — every time zone on Earth, live. Add to your home screen.">
+  <link rel="manifest" href="./manifest.webmanifest?v=1">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="./favicon.png">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07060c;
+      --ink: #e8eef7;
+      --muted: #9aa6bc;
+      --line: rgba(196,181,253,.22);
+      --tabbar: rgba(14, 10, 24, 0.48);
+      --heading: #fbfaff;
+      --accent: #a855f7;
+      --accent-text: #f0e7ff;
+      --kicker: #d8b4fe;
+      --surface: linear-gradient(165deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02) 42%, rgba(168,85,247,0.06));
+      --surface-border: rgba(255,255,255,0.12);
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-soft: cubic-bezier(0.33, 1, 0.68, 1);
+      --motion: 0.28s;
+    }
+    body.light {
+      color-scheme: light;
+      --bg: #f4f0fa;
+      --ink: #140a24;
+      --muted: #4a4063;
+      --line: rgba(88, 28, 135, 0.22);
+      --tabbar: rgba(255, 255, 255, 0.55);
+      --heading: #0f081c;
+      --accent-text: #5b21b6;
+      --kicker: #6d28d9;
+      --surface: linear-gradient(165deg, rgba(255,255,255,0.92), rgba(244,240,250,0.75));
+      --surface-border: rgba(88, 28, 135, 0.16);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Manrope, system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+    body {
+      touch-action: manipulation;
+      background:
+        radial-gradient(ellipse 90% 55% at 50% -10%, rgba(147, 51, 234, 0.28), transparent 55%),
+        radial-gradient(ellipse 50% 40% at 100% 20%, rgba(88, 28, 135, 0.22), transparent 50%),
+        radial-gradient(ellipse 45% 35% at 0% 70%, rgba(126, 34, 206, 0.14), transparent 50%),
+        radial-gradient(circle at 70% 90%, rgba(59, 7, 100, 0.35), transparent 45%),
+        var(--bg);
+      background-attachment: fixed;
+      transition: background var(--motion) var(--ease-soft), color var(--motion) var(--ease-soft);
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.35;
+      background-image: radial-gradient(rgba(255,255,255,0.045) 0.6px, transparent 0.7px);
+      background-size: 3px 3px;
+      mask-image: linear-gradient(180deg, rgba(0,0,0,0.7), transparent 85%);
+    }
+    body.light {
+      background:
+        radial-gradient(ellipse 90% 50% at 50% -8%, rgba(167, 139, 250, 0.35), transparent 55%),
+        radial-gradient(ellipse 40% 35% at 100% 30%, rgba(216, 180, 254, 0.35), transparent 50%),
+        radial-gradient(ellipse 40% 30% at 0% 80%, rgba(196, 181, 253, 0.28), transparent 50%),
+        var(--bg);
+      background-attachment: fixed;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+    @keyframes panelIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    @keyframes panelInFromRight { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+    @keyframes panelInFromLeft { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+    @keyframes softPop { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+    @keyframes loaderBar { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+
+    /* Loader */
+    .loader {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 50% 40%, rgba(126,34,206,.28), transparent 55%), #050508;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+    .loader.hide { opacity: 0; visibility: hidden; }
+    .loader-inner { display: grid; justify-items: center; gap: 0.9rem; }
+    .loader-name {
+      margin: 0;
+      font-family: Syne, sans-serif;
+      font-weight: 800;
+      font-size: 1.5rem;
+      background: linear-gradient(120deg, #fff 15%, #e9d5ff 45%, #c084fc 85%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .loader-bar {
+      width: 140px;
+      height: 4px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(255,255,255,0.08);
+    }
+    .loader-bar i {
+      display: block;
+      width: 40%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #c084fc, #7e22ce);
+      animation: loaderBar 1s var(--ease-soft) infinite;
+    }
+
+    .logo-tile {
+      width: 2.6rem;
+      height: 2.6rem;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, #c084fc, #7e22ce 55%, #3b0764);
+      box-shadow: 0 10px 24px rgba(126, 34, 206, 0.4), inset 0 1px 0 rgba(255,255,255,0.35);
+      flex: 0 0 auto;
+    }
+    .logo-tile.big { width: 4.5rem; height: 4.5rem; border-radius: 22px; }
+    .logo-tile svg { width: 64%; height: 64%; }
+
+    /* Shell */
+    .shell {
+      position: relative;
+      z-index: 1;
+      max-width: 640px;
+      margin: 0 auto;
+      padding: calc(0.9rem + env(safe-area-inset-top, 0px)) 1rem calc(6.4rem + env(safe-area-inset-bottom, 0px));
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      margin-bottom: 1rem;
+    }
+    .brand {
+      appearance: none;
+      border: 0;
+      background: none;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      cursor: pointer;
+      color: inherit;
+      text-align: left;
+    }
+    .brand-name {
+      font-family: Syne, sans-serif;
+      font-weight: 800;
+      font-size: 1.35rem;
+      letter-spacing: -0.01em;
+      background: linear-gradient(120deg, #fff 10%, #e9d5ff 45%, #c084fc 90%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    body.light .brand-name {
+      background: linear-gradient(120deg, #1e1035 10%, #5b21b6 55%, #7e22ce 90%);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+    .brand-sub { display: block; font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+
+    .card {
+      position: relative;
+      border-radius: 22px;
+      border: 1px solid var(--surface-border);
+      background: var(--surface);
+      box-shadow: 0 18px 40px rgba(0,0,0,0.22), inset 0 1px 0 rgba(255,255,255,0.08);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    body.light .card { box-shadow: 0 1px 0 rgba(15, 8, 28, 0.04), 0 8px 24px rgba(88, 28, 135, 0.08); }
+
+    /* Hero: your local time */
+    .hero {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      gap: 1rem;
+      padding: 1.1rem 1.1rem 1.05rem;
+      margin-bottom: 1.1rem;
+      overflow: hidden;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: -40% -20% auto auto;
+      width: 60%;
+      height: 120%;
+      background: radial-gradient(circle, rgba(192,132,252,.22), transparent 60%);
+      pointer-events: none;
+    }
+    .hero > div { min-width: 0; }
+    .analog { width: clamp(76px, 22vw, 104px); height: clamp(76px, 22vw, 104px); }
+    .analog .face { fill: rgba(168,85,247,0.08); stroke: rgba(233,213,255,0.55); stroke-width: 2.5; }
+    body.light .analog .face { fill: rgba(126,34,206,0.06); stroke: rgba(91,33,182,0.5); }
+    .analog .tick { stroke: rgba(233,213,255,0.65); stroke-width: 2.4; stroke-linecap: round; }
+    body.light .analog .tick { stroke: rgba(91,33,182,0.55); }
+    .analog .hand { stroke-linecap: round; transform-origin: 50px 50px; }
+    .analog .h { stroke: var(--heading); stroke-width: 4.5; }
+    .analog .m { stroke: var(--heading); stroke-width: 3; }
+    .analog .s { stroke: #c084fc; stroke-width: 1.6; }
+    .analog .dot { fill: #c084fc; }
+    .kicker {
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--kicker);
+    }
+    .hero-time {
+      font-family: Syne, sans-serif;
+      font-weight: 800;
+      font-size: clamp(1.6rem, 8vw, 2.6rem);
+      line-height: 1.05;
+      white-space: nowrap;
+      color: var(--heading);
+      font-variant-numeric: tabular-nums;
+      margin: 0.2rem 0 0.25rem;
+    }
+    .hero-time small { font-size: 0.45em; color: var(--muted); margin-left: 0.25rem; }
+    .hero-meta { color: var(--muted); font-size: 0.86rem; font-weight: 600; line-height: 1.45; }
+
+    /* Panels */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: panelIn var(--motion) var(--ease-out) both; }
+    .tab-panel.active.from-right { animation-name: panelInFromRight; }
+    .tab-panel.active.from-left { animation-name: panelInFromLeft; }
+    .heading {
+      font-family: Syne, sans-serif;
+      font-weight: 800;
+      font-size: 1.55rem;
+      margin: 0.15rem 0 0.35rem;
+      color: var(--heading);
+    }
+    .copy { margin: 0 0 1rem; color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
+
+    .search {
+      width: 100%;
+      font: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      padding: 0.85rem 1rem 0.85rem 2.6rem;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      color: var(--ink);
+      background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c084fc' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 0.9rem center / 1.1rem,
+        rgba(168,85,247,0.07);
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .search:focus { border-color: rgba(192,132,252,0.7); box-shadow: 0 0 0 4px rgba(168,85,247,0.18); }
+    .chips {
+      display: flex;
+      gap: 0.45rem;
+      overflow-x: auto;
+      padding: 0.75rem 0 0.85rem;
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      appearance: none;
+      flex: 0 0 auto;
+      border: 1px solid var(--line);
+      background: rgba(168,85,247,0.07);
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.45rem 0.85rem;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+    }
+    .chip:active { transform: scale(0.96); }
+    .chip.active {
+      color: #fff;
+      border-color: transparent;
+      background: linear-gradient(135deg, #c084fc, #9333ea 55%, #7e22ce);
+      box-shadow: 0 8px 18px rgba(147, 51, 234, 0.28);
+    }
+    .count-note { font-size: 0.78rem; color: var(--muted); font-weight: 600; margin: 0 0 0.6rem; }
+
+    .zone-list { display: grid; gap: 0.5rem; }
+    .zrow {
+      display: grid;
+      grid-template-columns: 2.3rem 1fr auto auto;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.7rem 0.6rem 0.7rem 0.75rem;
+      border-radius: 18px;
+    }
+    .zrow.me { border-color: rgba(192,132,252,0.55); }
+    .zdn {
+      width: 2.3rem;
+      height: 2.3rem;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 1.05rem;
+      background: rgba(168,85,247,0.12);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .zdn.night { background: rgba(30, 27, 75, 0.55); }
+    .zmain { min-width: 0; }
+    .zmain strong {
+      display: block;
+      font-size: 0.98rem;
+      color: var(--heading);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .zmain span {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ztime { text-align: right; }
+    .ztime b {
+      display: block;
+      font-family: Syne, sans-serif;
+      font-size: 1.12rem;
+      color: var(--heading);
+      font-variant-numeric: tabular-nums;
+    }
+    .ztime small { font-size: 0.7rem; color: var(--kicker); font-weight: 700; }
+    .star {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 1.2rem;
+      width: 2.3rem;
+      height: 2.3rem;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.18s var(--ease-out), color 0.2s ease;
+    }
+    .star.on { color: #facc15; }
+    .star:active { transform: scale(1.25); }
+    .empty {
+      padding: 1.4rem 1.1rem;
+      text-align: center;
+      color: var(--muted);
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    /* Saved clocks */
+    .saved-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
+    .scard { padding: 0.95rem 0.9rem 0.85rem; animation: softPop 0.3s var(--ease-out) both; }
+    .scard .top { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; }
+    .scard .city {
+      font-weight: 800;
+      color: var(--heading);
+      font-size: 0.95rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .scard .remove {
+      appearance: none;
+      border: 0;
+      background: rgba(255,255,255,0.06);
+      color: var(--muted);
+      width: 1.7rem;
+      height: 1.7rem;
+      border-radius: 9px;
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+    .scard .big {
+      font-family: Syne, sans-serif;
+      font-weight: 800;
+      font-size: 1.7rem;
+      color: var(--heading);
+      font-variant-numeric: tabular-nums;
+      margin: 0.35rem 0 0.15rem;
+    }
+    .scard .meta { font-size: 0.74rem; color: var(--muted); font-weight: 600; line-height: 1.4; }
+    .scard .diff { color: var(--kicker); font-weight: 800; }
+
+    /* Converter */
+    .field-label { display: block; font-size: 0.78rem; font-weight: 800; color: var(--kicker); margin: 0 0 0.35rem; }
+    .field {
+      width: 100%;
+      font: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      padding: 0.8rem 0.95rem;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: rgba(168,85,247,0.07);
+      color: var(--ink);
+      outline: none;
+      margin-bottom: 0.85rem;
+    }
+    .field:focus { border-color: rgba(192,132,252,0.7); }
+    select.field option { color: #140a24; }
+    .conv-box { padding: 1rem; margin-bottom: 1rem; }
+    .btn-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .btn {
+      appearance: none;
+      border: 0;
+      border-radius: 999px;
+      padding: 0.72rem 1.1rem;
+      font: inherit;
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(135deg, #c084fc, #9333ea 55%, #7e22ce);
+      box-shadow: 0 10px 22px rgba(147, 51, 234, 0.3);
+      transition: transform 0.15s ease;
+    }
+    .btn.ghost { background: transparent; color: var(--heading); border: 1px solid var(--line); box-shadow: none; }
+    .btn:active { transform: scale(0.97); }
+    .conv-list { display: grid; gap: 0.5rem; }
+
+    /* Settings */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.95rem 1rem;
+    }
+    .setting-row + .setting-row { border-top: 1px solid var(--line); }
+    .setting-row strong { display: block; color: var(--heading); font-size: 0.95rem; }
+    .setting-row span { display: block; color: var(--muted); font-size: 0.8rem; font-weight: 600; margin-top: 0.15rem; }
+    .toggle {
+      appearance: none;
+      border: 0;
+      flex: 0 0 auto;
+      width: 3.1rem;
+      height: 1.8rem;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.3);
+      position: relative;
+      cursor: pointer;
+      transition: background 0.25s ease;
+    }
+    .toggle i {
+      position: absolute;
+      top: 0.2rem;
+      left: 0.2rem;
+      width: 1.4rem;
+      height: 1.4rem;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      transition: transform 0.25s var(--ease-out);
+    }
+    .toggle.on { background: linear-gradient(135deg, #c084fc, #7e22ce); }
+    .toggle.on i { transform: translateX(1.3rem); }
+    .block { margin-bottom: 1rem; overflow: hidden; }
+    .block-pad { padding: 1rem; }
+    .label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--kicker);
+      margin: 0 0 0.6rem;
+    }
+    .steps { margin: 0.2rem 0 0; padding-left: 1.2rem; color: var(--muted); font-size: 0.88rem; line-height: 1.6; }
+    .steps strong { color: var(--heading); }
+    .foot { text-align: center; color: var(--muted); font-size: 0.75rem; margin: 1.2rem 0 0; line-height: 1.6; }
+
+    /* Glass tab bar (same feel as Senzer) */
+    .tabbar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.3rem;
+      padding: 0.5rem 0.6rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.1), rgba(255,255,255,0.02) 42%, rgba(10,8,16,0.18)),
+        var(--tabbar);
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(22px) saturate(1.35);
+      -webkit-backdrop-filter: blur(22px) saturate(1.35);
+    }
+    .tabbar button {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #9aa3b5;
+      font-family: Manrope, system-ui, sans-serif;
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 0.38rem 0.1rem 0.24rem;
+      min-height: 3.1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.24rem;
+      cursor: pointer;
+      border-radius: 16px;
+      position: relative;
+      transform-origin: center bottom;
+      transition: transform 0.22s var(--ease-out), background 0.2s ease, border-color 0.2s ease, box-shadow 0.22s ease, color 0.2s ease;
+    }
+    body.light .tabbar button { color: #6b6580; }
+    .tabbar button.active { color: #f3e8ff; }
+    body.light .tabbar button.active { color: #5b21b6; }
+    .tabbar button.glass-press,
+    .tabbar button:active {
+      z-index: 5;
+      color: #f8fafc;
+      transform: translateY(-6px) scale(1.2);
+      background:
+        linear-gradient(160deg, rgba(255,255,255,0.34), rgba(255,255,255,0.06) 45%, rgba(168,85,247,0.16)),
+        rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.38);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      backdrop-filter: blur(18px) saturate(1.5);
+      -webkit-backdrop-filter: blur(18px) saturate(1.5);
+    }
+    .tab-ico {
+      width: 1.6rem;
+      height: 1.6rem;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      font-size: 0.9rem;
+      background: linear-gradient(160deg, rgba(255,255,255,0.16), rgba(255,255,255,0.02)), rgba(168, 85, 247, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      transition: transform 0.22s var(--ease-out), background 0.2s ease;
+    }
+    .tabbar button.active .tab-ico {
+      background: linear-gradient(160deg, rgba(255,255,255,0.28), rgba(168,85,247,0.2)), rgba(168, 85, 247, 0.32);
+      border-color: rgba(255,255,255,0.3);
+      box-shadow: 0 0 18px rgba(192, 132, 252, 0.35), inset 0 1px 0 rgba(255,255,255,0.35);
+    }
+    .tabbar button.glass-press .tab-ico,
+    .tabbar button:active .tab-ico { transform: scale(1.14); }
+
+    /* Update + install sheets */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 150;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+      background: rgba(5, 5, 8, 0.7);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+    .overlay.show { display: flex; }
+    .sheet {
+      width: min(420px, 100%);
+      padding: 1.3rem 1.2rem 1.1rem;
+      border-radius: 22px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: linear-gradient(165deg, #1a0f2b, #0d0816);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+      animation: softPop 0.3s var(--ease-out) both;
+      color: #e8eef7;
+    }
+    .sheet h3 { font-family: Syne, sans-serif; font-size: 1.3rem; margin: 0 0 0.4rem; color: #fbfaff; }
+    .sheet p { margin: 0 0 1rem; color: #b8b0cc; line-height: 1.5; font-size: 0.92rem; }
+    body.update-locked { overflow: hidden; }
+  </style>
+</head>
+<body>
+  <div class="loader" id="loader" aria-label="Loading Senzer Time">
+    <div class="loader-inner">
+      <div class="logo-tile big" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2"/></svg>
+      </div>
+      <p class="loader-name">Senzer Time</p>
+      <div class="loader-bar" aria-hidden="true"><i></i></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="updateOverlay" role="dialog" aria-modal="true" aria-labelledby="updateTitle">
+    <div class="sheet">
+      <h3 id="updateTitle">Update available</h3>
+      <p id="updateNote">A newer version of Senzer Time is ready.</p>
+      <button type="button" class="btn" id="updateReload" style="width:100%">Update</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="installOverlay" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+    <div class="sheet">
+      <h3 id="installTitle">Install Senzer Time</h3>
+      <p id="installCopy">Add it to your home screen so it opens like a normal app.</p>
+      <div class="btn-row">
+        <button type="button" class="btn ghost" id="installLater" style="flex:1">Not now</button>
+        <button type="button" class="btn" id="installAction" style="flex:1">Install</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="shell" id="shell">
+    <header class="topbar">
+      <button type="button" class="brand" id="brandRefresh" aria-label="Refresh Senzer Time">
+        <span class="logo-tile" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2"/></svg>
+        </span>
+        <span>
+          <span class="brand-name">Senzer Time</span>
+          <span class="brand-sub">Every time zone, live</span>
+        </span>
+      </button>
+    </header>
+
+    <section class="card hero" aria-live="off">
+      <svg class="analog" viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="face" cx="50" cy="50" r="46"/>
+        <g id="analogTicks"></g>
+        <line class="hand h" id="handH" x1="50" y1="50" x2="50" y2="27"/>
+        <line class="hand m" id="handM" x1="50" y1="50" x2="50" y2="16"/>
+        <line class="hand s" id="handS" x1="50" y1="58" x2="50" y2="12"/>
+        <circle class="dot" cx="50" cy="50" r="3.4"/>
+      </svg>
+      <div>
+        <div class="kicker">Your time</div>
+        <div class="hero-time" id="heroTime">--:--</div>
+        <div class="hero-meta" id="heroMeta">Loading…</div>
+      </div>
+    </section>
+
+    <section class="tab-panel active" id="panelWorld" data-panel="world">
+      <div class="kicker">World</div>
+      <h2 class="heading">All time zones</h2>
+      <input class="search" id="zoneSearch" type="search" placeholder="Search a city, country or zone…" autocomplete="off" enterkeyhint="search">
+      <div class="chips" id="regionChips" role="tablist" aria-label="Filter by region"></div>
+      <p class="count-note" id="zoneCount"></p>
+      <div class="zone-list" id="zoneList"></div>
+    </section>
+
+    <section class="tab-panel" id="panelSaved" data-panel="saved">
+      <div class="kicker">Saved</div>
+      <h2 class="heading">Your clocks</h2>
+      <p class="copy">Tap ☆ on any zone in World to pin it here.</p>
+      <div class="saved-grid" id="savedGrid"></div>
+    </section>
+
+    <section class="tab-panel" id="panelConvert" data-panel="convert">
+      <div class="kicker">Convert</div>
+      <h2 class="heading">What time is it there?</h2>
+      <p class="copy">Pick a time in one zone and see it everywhere you’ve saved.</p>
+      <div class="card conv-box">
+        <label class="field-label" for="convFrom">From zone</label>
+        <select class="field" id="convFrom"></select>
+        <label class="field-label" for="convWhen">Date &amp; time there</label>
+        <input class="field" id="convWhen" type="datetime-local">
+        <div class="btn-row">
+          <button type="button" class="btn" id="convNow">Now</button>
+          <button type="button" class="btn ghost" id="convPlus1">+1 hour</button>
+          <button type="button" class="btn ghost" id="convMinus1">−1 hour</button>
+        </div>
+      </div>
+      <div class="conv-list" id="convList"></div>
+    </section>
+
+    <section class="tab-panel" id="panelSettings" data-panel="settings">
+      <div class="kicker">Settings</div>
+      <h2 class="heading">Make it yours</h2>
+      <div class="card block">
+        <div class="setting-row">
+          <div><strong>24-hour clock</strong><span>Off shows AM / PM.</span></div>
+          <button type="button" class="toggle" id="tog24" aria-label="24-hour clock"><i></i></button>
+        </div>
+        <div class="setting-row">
+          <div><strong>Show seconds</strong><span>Live ticking seconds everywhere.</span></div>
+          <button type="button" class="toggle" id="togSecs" aria-label="Show seconds"><i></i></button>
+        </div>
+        <div class="setting-row">
+          <div><strong>Light mode</strong><span>Switch between dark and light look.</span></div>
+          <button type="button" class="toggle" id="togLight" aria-label="Light mode"><i></i></button>
+        </div>
+      </div>
+      <div class="card block block-pad">
+        <span class="label">Install on your phone</span>
+        <ol class="steps">
+          <li><strong>iPhone:</strong> open in Safari → Share → <strong>Add to Home Screen</strong></li>
+          <li><strong>Android:</strong> open in Chrome → ⋮ → <strong>Install app</strong></li>
+        </ol>
+        <div class="btn-row" style="margin-top:0.8rem">
+          <button type="button" class="btn" id="btnInstall" hidden>Install app</button>
+          <button type="button" class="btn ghost" id="btnCheckUpdate">Check for updates</button>
+        </div>
+        <p class="count-note" id="updateMsg" style="margin:0.6rem 0 0"></p>
+      </div>
+      <p class="foot" id="footNote">Senzer Time · Copyright © 2026 Senzer</p>
+    </section>
+  </main>
+
+  <nav class="tabbar" id="tabbar" aria-label="Sections">
+    <button type="button" class="active" data-tab="world"><span class="tab-ico">🌍</span>World</button>
+    <button type="button" data-tab="saved"><span class="tab-ico">⭐</span>Saved</button>
+    <button type="button" data-tab="convert"><span class="tab-ico">🔁</span>Convert</button>
+    <button type="button" data-tab="settings"><span class="tab-ico">⚙️</span>Settings</button>
+  </nav>
+
+  <script>
+    const $ = (s, r = document) => r.querySelector(s);
+    const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+    const SETTINGS_KEY = "szt_settings";
+    const FAVS_KEY = "szt_favs";
+    const TAB_KEY = "szt_tab";
+    const VERSION_KEY = "szt_version";
+    const PAGES_URL = "https://bogdanlux83-arch.github.io/senzer-time/";
+
+    const LOCAL_ZONE = (() => {
+      try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch (e) { return "UTC"; }
+    })();
+
+    const FALLBACK_ZONES = [
+      "UTC", "Europe/London", "Europe/Dublin", "Europe/Lisbon", "Europe/Paris", "Europe/Berlin", "Europe/Madrid",
+      "Europe/Rome", "Europe/Amsterdam", "Europe/Brussels", "Europe/Zurich", "Europe/Vienna", "Europe/Stockholm",
+      "Europe/Oslo", "Europe/Copenhagen", "Europe/Warsaw", "Europe/Prague", "Europe/Budapest", "Europe/Bucharest",
+      "Europe/Athens", "Europe/Helsinki", "Europe/Kyiv", "Europe/Istanbul", "Europe/Moscow", "Africa/Cairo",
+      "Africa/Lagos", "Africa/Johannesburg", "Africa/Nairobi", "Africa/Casablanca", "Asia/Dubai", "Asia/Tehran",
+      "Asia/Karachi", "Asia/Kolkata", "Asia/Kathmandu", "Asia/Dhaka", "Asia/Bangkok", "Asia/Jakarta", "Asia/Singapore",
+      "Asia/Kuala_Lumpur", "Asia/Manila", "Asia/Hong_Kong", "Asia/Shanghai", "Asia/Taipei", "Asia/Seoul", "Asia/Tokyo",
+      "Australia/Perth", "Australia/Adelaide", "Australia/Brisbane", "Australia/Sydney", "Australia/Melbourne",
+      "Pacific/Auckland", "Pacific/Fiji", "Pacific/Honolulu", "America/Anchorage", "America/Los_Angeles",
+      "America/Denver", "America/Phoenix", "America/Chicago", "America/Mexico_City", "America/New_York",
+      "America/Toronto", "America/Bogota", "America/Lima", "America/Caracas", "America/Santiago",
+      "America/Sao_Paulo", "America/Argentina/Buenos_Aires", "America/Halifax", "America/St_Johns",
+      "Atlantic/Reykjavik", "Atlantic/Azores",
+    ];
+
+    // Country names for well-known zones (shown under the city and used by search)
+    const COUNTRY = {
+      "Europe/London": "United Kingdom · UK England", "Europe/Dublin": "Ireland", "Europe/Lisbon": "Portugal",
+      "Europe/Paris": "France", "Europe/Berlin": "Germany", "Europe/Madrid": "Spain", "Europe/Rome": "Italy",
+      "Europe/Amsterdam": "Netherlands", "Europe/Brussels": "Belgium", "Europe/Zurich": "Switzerland",
+      "Europe/Vienna": "Austria", "Europe/Stockholm": "Sweden", "Europe/Oslo": "Norway", "Europe/Copenhagen": "Denmark",
+      "Europe/Warsaw": "Poland", "Europe/Prague": "Czechia", "Europe/Budapest": "Hungary", "Europe/Bucharest": "Romania",
+      "Europe/Chisinau": "Moldova", "Europe/Sofia": "Bulgaria", "Europe/Belgrade": "Serbia", "Europe/Zagreb": "Croatia",
+      "Europe/Athens": "Greece", "Europe/Helsinki": "Finland", "Europe/Kyiv": "Ukraine", "Europe/Kiev": "Ukraine",
+      "Europe/Istanbul": "Turkey", "Europe/Moscow": "Russia", "Africa/Cairo": "Egypt", "Africa/Lagos": "Nigeria",
+      "Africa/Johannesburg": "South Africa", "Africa/Nairobi": "Kenya", "Africa/Casablanca": "Morocco",
+      "Africa/Accra": "Ghana", "Africa/Addis_Ababa": "Ethiopia", "Asia/Dubai": "United Arab Emirates · UAE",
+      "Asia/Riyadh": "Saudi Arabia", "Asia/Qatar": "Qatar", "Asia/Jerusalem": "Israel", "Asia/Tehran": "Iran",
+      "Asia/Karachi": "Pakistan", "Asia/Kolkata": "India", "Asia/Calcutta": "India", "Asia/Kathmandu": "Nepal",
+      "Asia/Colombo": "Sri Lanka", "Asia/Dhaka": "Bangladesh", "Asia/Bangkok": "Thailand", "Asia/Jakarta": "Indonesia",
+      "Asia/Singapore": "Singapore", "Asia/Kuala_Lumpur": "Malaysia", "Asia/Manila": "Philippines",
+      "Asia/Ho_Chi_Minh": "Vietnam", "Asia/Hong_Kong": "Hong Kong", "Asia/Shanghai": "China", "Asia/Taipei": "Taiwan",
+      "Asia/Seoul": "South Korea", "Asia/Tokyo": "Japan", "Australia/Perth": "Australia (West)",
+      "Australia/Adelaide": "Australia (Central)", "Australia/Darwin": "Australia (North)",
+      "Australia/Brisbane": "Australia (Queensland)", "Australia/Sydney": "Australia (East)",
+      "Australia/Melbourne": "Australia (Victoria)", "Pacific/Auckland": "New Zealand", "Pacific/Fiji": "Fiji",
+      "Pacific/Honolulu": "Hawaii · USA", "America/Anchorage": "Alaska · USA",
+      "America/Los_Angeles": "USA (Pacific) · California", "America/Denver": "USA (Mountain)",
+      "America/Phoenix": "USA (Arizona)", "America/Chicago": "USA (Central) · Texas",
+      "America/New_York": "USA (Eastern)", "America/Toronto": "Canada (Eastern)", "America/Vancouver": "Canada (Pacific)",
+      "America/Halifax": "Canada (Atlantic)", "America/St_Johns": "Canada (Newfoundland)",
+      "America/Mexico_City": "Mexico", "America/Bogota": "Colombia", "America/Lima": "Peru", "America/Caracas": "Venezuela",
+      "America/Santiago": "Chile", "America/Sao_Paulo": "Brazil", "America/Argentina/Buenos_Aires": "Argentina",
+      "Atlantic/Reykjavik": "Iceland", "UTC": "Coordinated Universal Time · GMT",
+    };
+
+    const REGION_ORDER = ["Europe", "America", "Asia", "Africa", "Australia", "Pacific", "Atlantic", "Indian", "Antarctica", "Arctic", "UTC"];
+
+    const loadJSON = (key, fallback) => {
+      try {
+        const v = JSON.parse(localStorage.getItem(key) || "null");
+        return v == null ? fallback : v;
+      } catch (e) {
+        return fallback;
+      }
+    };
+    const saveJSON = (key, v) => {
+      try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {}
+    };
+
+    const settings = Object.assign({ h24: true, secs: true, light: false }, loadJSON(SETTINGS_KEY, {}));
+    let favs = loadJSON(FAVS_KEY, null);
+    if (!Array.isArray(favs)) {
+      favs = ["Europe/London", "America/New_York", "Asia/Tokyo", "Australia/Sydney"].filter((z) => z !== LOCAL_ZONE);
+      saveJSON(FAVS_KEY, favs);
+    }
+
+    const isValidZone = (z) => {
+      try { new Intl.DateTimeFormat("en-US", { timeZone: z }); return true; } catch (e) { return false; }
+    };
+
+    const ZONES = (() => {
+      let list = [];
+      try {
+        if (typeof Intl.supportedValuesOf === "function") list = Intl.supportedValuesOf("timeZone");
+      } catch (e) {}
+      if (!list.length) list = FALLBACK_ZONES.slice();
+      const set = new Set(list.filter(isValidZone));
+      set.add("UTC");
+      if (isValidZone(LOCAL_ZONE)) set.add(LOCAL_ZONE);
+      return Array.from(set);
+    })();
+
+    const prettyName = (s) => s.replace(/_/g, " ");
+
+    const zoneInfo = (() => {
+      const cache = new Map();
+      return (z) => {
+        if (cache.has(z)) return cache.get(z);
+        const parts = z.split("/");
+        const region = z === "UTC" || parts.length === 1 ? "UTC" : parts[0];
+        const city = z === "UTC" ? "UTC" : prettyName(parts[parts.length - 1]);
+        const sub = parts.length > 2 ? prettyName(parts[1]) : "";
+        const country = COUNTRY[z] || "";
+        const label = sub ? `${city}, ${sub}` : city;
+        const info = {
+          id: z,
+          region,
+          city,
+          label,
+          place: country ? country.split(" · ")[0] : (sub || prettyName(region)),
+          hay: `${city} ${sub} ${region} ${country} ${z}`.toLowerCase(),
+        };
+        cache.set(z, info);
+        return info;
+      };
+    })();
+
+    // Offsets are read via Intl, then wall times are computed by shifting UTC (fast for 400+ rows)
+    const partsFmt = new Map();
+    const offsetMin = (z, date = new Date()) => {
+      let f = partsFmt.get(z);
+      if (!f) {
+        f = new Intl.DateTimeFormat("en-US", {
+          timeZone: z, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric",
+          hour: "numeric", minute: "numeric", second: "numeric",
+        });
+        partsFmt.set(z, f);
+      }
+      const p = {};
+      f.formatToParts(date).forEach(({ type, value }) => { p[type] = value; });
+      const asUTC = Date.UTC(+p.year, +p.month - 1, +p.day, (+p.hour) % 24, +p.minute, +p.second);
+      return Math.round((asUTC - Math.floor(date.getTime() / 1000) * 1000) / 60000);
+    };
+
+    let offsets = new Map();
+    const refreshOffsets = () => {
+      const now = new Date();
+      const next = new Map();
+      ZONES.forEach((z) => next.set(z, offsetMin(z, now)));
+      offsets = next;
+    };
+    const offOf = (z) => (offsets.has(z) ? offsets.get(z) : offsetMin(z));
+
+    const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const pad = (n) => String(n).padStart(2, "0");
+
+    const wallAt = (z, ms = Date.now()) => new Date(ms + offOf(z) * 60000);
+
+    const fmtTime = (d, { secs = settings.secs } = {}) => {
+      let h = d.getUTCHours();
+      const m = pad(d.getUTCMinutes());
+      const s = secs ? `:${pad(d.getUTCSeconds())}` : "";
+      if (settings.h24) return { main: `${pad(h)}:${m}${s}`, ampm: "" };
+      const ampm = h >= 12 ? "PM" : "AM";
+      h = h % 12 || 12;
+      return { main: `${h}:${m}${s}`, ampm };
+    };
+    const fmtDate = (d) => `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+    const dayKey = (d) => d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+
+    const fmtOffset = (m) => {
+      if (m === 0) return "UTC±0";
+      const sign = m > 0 ? "+" : "−";
+      const a = Math.abs(m);
+      const h = Math.floor(a / 60);
+      const mm = a % 60;
+      return `UTC${sign}${h}${mm ? ":" + pad(mm) : ""}`;
+    };
+    const fmtDiff = (z) => {
+      const d = offOf(z) - offOf(LOCAL_ZONE);
+      if (d === 0) return "same as you";
+      const a = Math.abs(d);
+      const h = Math.floor(a / 60);
+      const m = a % 60;
+      const amount = `${h ? h + "h" : ""}${h && m ? " " : ""}${m ? m + "m" : ""}`;
+      return `${amount} ${d > 0 ? "ahead" : "behind"}`;
+    };
+    const relDay = (zoneWall, baseWall) => {
+      const a = dayKey(zoneWall);
+      const b = dayKey(baseWall);
+      if (a === b) return "Today";
+      return a > b ? "Tomorrow" : "Yesterday";
+    };
+    const isNight = (d) => {
+      const h = d.getUTCHours();
+      return h < 6 || h >= 20;
+    };
+    const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    /* ---------- Hero (your time) ---------- */
+    const ticksG = $("#analogTicks");
+    for (let i = 0; i < 12; i++) {
+      const a = (i * 30 * Math.PI) / 180;
+      const r1 = i % 3 === 0 ? 36 : 38.5;
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("class", "tick");
+      line.setAttribute("x1", 50 + r1 * Math.sin(a));
+      line.setAttribute("y1", 50 - r1 * Math.cos(a));
+      line.setAttribute("x2", 50 + 41 * Math.sin(a));
+      line.setAttribute("y2", 50 - 41 * Math.cos(a));
+      ticksG.appendChild(line);
+    }
+    const renderHero = (now) => {
+      const d = wallAt(LOCAL_ZONE, now);
+      const t = fmtTime(d);
+      $("#heroTime").innerHTML = `${t.main}${t.ampm ? `<small>${t.ampm}</small>` : ""}`;
+      const info = zoneInfo(LOCAL_ZONE);
+      $("#heroMeta").textContent = `${fmtDate(d)} · ${info.label} · ${fmtOffset(offOf(LOCAL_ZONE))}`;
+      const s = d.getUTCSeconds();
+      const m = d.getUTCMinutes() + s / 60;
+      const h = (d.getUTCHours() % 12) + m / 60;
+      $("#handH").style.transform = `rotate(${h * 30}deg)`;
+      $("#handM").style.transform = `rotate(${m * 6}deg)`;
+      $("#handS").style.transform = `rotate(${s * 6}deg)`;
+    };
+
+    /* ---------- World list ---------- */
+    let activeRegion = "All";
+    let rowRefs = [];
+
+    const sortedZones = () => ZONES.slice().sort((a, b) =>
+      offOf(a) - offOf(b) || zoneInfo(a).label.localeCompare(zoneInfo(b).label));
+
+    const renderRegionChips = () => {
+      const present = new Set(ZONES.map((z) => zoneInfo(z).region));
+      const regions = ["All", ...REGION_ORDER.filter((r) => present.has(r))];
+      $("#regionChips").innerHTML = regions.map((r) =>
+        `<button type="button" class="chip${r === activeRegion ? " active" : ""}" data-region="${r}">${r === "America" ? "Americas" : r}</button>`
+      ).join("");
+    };
+
+    const buildWorldList = () => {
+      const list = $("#zoneList");
+      const zones = sortedZones();
+      list.innerHTML = zones.map((z) => {
+        const info = zoneInfo(z);
+        const fav = favs.includes(z);
+        return `<div class="card zrow${z === LOCAL_ZONE ? " me" : ""}" data-z="${escapeHtml(z)}">
+          <div class="zdn" aria-hidden="true"></div>
+          <div class="zmain"><strong>${escapeHtml(info.label)}${z === LOCAL_ZONE ? " · you" : ""}</strong><span class="zsub"></span></div>
+          <div class="ztime"><b></b><small></small></div>
+          <button type="button" class="star${fav ? " on" : ""}" data-star="${escapeHtml(z)}" aria-label="${fav ? "Remove from saved" : "Save"} ${escapeHtml(info.label)}">${fav ? "★" : "☆"}</button>
+        </div>`;
+      }).join("");
+      rowRefs = $$(".zrow", list).map((el) => ({
+        el,
+        z: el.dataset.z,
+        dn: $(".zdn", el),
+        sub: $(".zsub", el),
+        time: $(".ztime b", el),
+        day: $(".ztime small", el),
+        last: { sub: "", day: "", dn: "" },
+      }));
+      applyFilter();
+    };
+
+    const applyFilter = () => {
+      const q = ($("#zoneSearch").value || "").trim().toLowerCase();
+      let shown = 0;
+      rowRefs.forEach((r) => {
+        const info = zoneInfo(r.z);
+        const ok = (activeRegion === "All" || info.region === activeRegion) && (!q || q.split(/\s+/).every((w) => info.hay.includes(w)));
+        r.el.style.display = ok ? "" : "none";
+        r.visible = ok;
+        if (ok) shown++;
+      });
+      $("#zoneCount").textContent = shown
+        ? `${shown} time zone${shown === 1 ? "" : "s"} · sorted west → east`
+        : "";
+      let empty = $("#zoneEmpty");
+      if (!shown) {
+        if (!empty) {
+          empty = document.createElement("div");
+          empty.id = "zoneEmpty";
+          empty.className = "card empty";
+          $("#zoneList").appendChild(empty);
+        }
+        empty.textContent = "No zones match that. Try a city name like “Tokyo” or a country like “Romania”.";
+      } else if (empty) {
+        empty.remove();
+      }
+      updateWorldRows(Date.now(), true);
+    };
+
+    const updateWorldRows = (now, full = false) => {
+      const localWall = wallAt(LOCAL_ZONE, now);
+      rowRefs.forEach((r) => {
+        if (!r.visible) return;
+        const d = wallAt(r.z, now);
+        const t = fmtTime(d);
+        r.time.textContent = t.ampm ? `${t.main} ${t.ampm}` : t.main;
+        if (!full && d.getUTCSeconds() !== 0) return;
+        const info = zoneInfo(r.z);
+        const sub = `${info.place} · ${fmtOffset(offOf(r.z))} · ${fmtDiff(r.z)}`;
+        if (sub !== r.last.sub) { r.sub.textContent = sub; r.last.sub = sub; }
+        const rd = relDay(d, localWall);
+        const day = rd === "Today" ? fmtDate(d) : rd;
+        if (day !== r.last.day) { r.day.textContent = day; r.last.day = day; }
+        const night = isNight(d);
+        const dn = night ? "🌙" : "☀️";
+        if (dn !== r.last.dn) {
+          r.dn.textContent = dn;
+          r.dn.classList.toggle("night", night);
+          r.last.dn = dn;
+        }
+      });
+    };
+
+    /* ---------- Saved ---------- */
+    const saveFavs = () => saveJSON(FAVS_KEY, favs);
+
+    const toggleFav = (z) => {
+      const i = favs.indexOf(z);
+      if (i >= 0) favs.splice(i, 1);
+      else favs.push(z);
+      saveFavs();
+      $$(`.star[data-star="${CSS.escape(z)}"]`).forEach((b) => {
+        const on = favs.includes(z);
+        b.classList.toggle("on", on);
+        b.textContent = on ? "★" : "☆";
+      });
+      renderSaved();
+      renderConvert();
+    };
+
+    const renderSaved = () => {
+      const grid = $("#savedGrid");
+      if (!favs.length) {
+        grid.innerHTML = `<div class="card empty" style="grid-column:1/-1">No saved clocks yet. Go to <strong>World</strong> and tap ☆ next to a city.</div>`;
+        return;
+      }
+      grid.innerHTML = favs.map((z) => {
+        const info = zoneInfo(z);
+        return `<div class="card scard" data-z="${escapeHtml(z)}">
+          <div class="top"><span class="city">${escapeHtml(info.label)}</span>
+            <button type="button" class="remove" data-unsave="${escapeHtml(z)}" aria-label="Remove ${escapeHtml(info.label)}">✕</button></div>
+          <div class="big"></div>
+          <div class="meta"><span class="sdate"></span><br><span class="diff"></span></div>
+        </div>`;
+      }).join("");
+      updateSaved(Date.now());
+    };
+
+    const updateSaved = (now) => {
+      const localWall = wallAt(LOCAL_ZONE, now);
+      $$("#savedGrid .scard").forEach((card) => {
+        const z = card.dataset.z;
+        const d = wallAt(z, now);
+        const t = fmtTime(d, { secs: false });
+        $(".big", card).textContent = t.ampm ? `${t.main} ${t.ampm}` : t.main;
+        const rd = relDay(d, localWall);
+        $(".sdate", card).textContent = `${isNight(d) ? "🌙" : "☀️"} ${rd === "Today" ? fmtDate(d) : rd + " · " + fmtDate(d)}`;
+        $(".diff", card).textContent = `${fmtOffset(offOf(z))} · ${fmtDiff(z)}`;
+      });
+    };
+
+    /* ---------- Converter ---------- */
+    const toLocalInputValue = (wall) =>
+      `${wall.getUTCFullYear()}-${pad(wall.getUTCMonth() + 1)}-${pad(wall.getUTCDate())}T${pad(wall.getUTCHours())}:${pad(wall.getUTCMinutes())}`;
+
+    const instantFromWall = (z, value) => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value || "");
+      if (!m) return null;
+      const guess = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+      let inst = guess - offsetMin(z, new Date(guess)) * 60000;
+      const off2 = offsetMin(z, new Date(inst));
+      inst = guess - off2 * 60000;
+      return inst;
+    };
+
+    const fillConvertSelect = () => {
+      const sel = $("#convFrom");
+      sel.innerHTML = sortedZones().map((z) => {
+        const info = zoneInfo(z);
+        return `<option value="${escapeHtml(z)}">${escapeHtml(info.label)} — ${fmtOffset(offOf(z))}</option>`;
+      }).join("");
+      sel.value = LOCAL_ZONE;
+    };
+
+    const setConvertNow = () => {
+      $("#convWhen").value = toLocalInputValue(wallAt($("#convFrom").value || LOCAL_ZONE));
+      renderConvert();
+    };
+
+    const renderConvert = () => {
+      const from = $("#convFrom").value || LOCAL_ZONE;
+      const inst = instantFromWall(from, $("#convWhen").value);
+      const out = $("#convList");
+      if (inst == null) {
+        out.innerHTML = `<div class="card empty">Pick a date and time above.</div>`;
+        return;
+      }
+      const fromWall = new Date(inst + offsetMin(from, new Date(inst)) * 60000);
+      const targets = [LOCAL_ZONE, ...favs].filter((z, i, a) => a.indexOf(z) === i && z !== from);
+      if (!targets.length) {
+        out.innerHTML = `<div class="card empty">Save some clocks in World to compare them here.</div>`;
+        return;
+      }
+      out.innerHTML = targets.map((z) => {
+        const info = zoneInfo(z);
+        const off = offsetMin(z, new Date(inst));
+        const d = new Date(inst + off * 60000);
+        const t = fmtTime(d, { secs: false });
+        const rd = relDay(d, fromWall);
+        const rel = rd === "Today" ? "same day" : rd === "Tomorrow" ? "next day" : "day before";
+        return `<div class="card zrow">
+          <div class="zdn${isNight(d) ? " night" : ""}" aria-hidden="true">${isNight(d) ? "🌙" : "☀️"}</div>
+          <div class="zmain"><strong>${escapeHtml(info.label)}${z === LOCAL_ZONE ? " · you" : ""}</strong><span>${escapeHtml(info.place)} · ${fmtOffset(off)}</span></div>
+          <div class="ztime"><b>${t.ampm ? `${t.main} ${t.ampm}` : t.main}</b><small>${fmtDate(d)} · ${rel}</small></div>
+          <span></span>
+        </div>`;
+      }).join("");
+    };
+
+    const shiftConvert = (hours) => {
+      const from = $("#convFrom").value || LOCAL_ZONE;
+      const inst = instantFromWall(from, $("#convWhen").value);
+      if (inst == null) return setConvertNow();
+      const next = inst + hours * 3600000;
+      $("#convWhen").value = toLocalInputValue(new Date(next + offsetMin(from, new Date(next)) * 60000));
+      renderConvert();
+    };
+
+    /* ---------- Settings ---------- */
+    const applySettings = () => {
+      document.body.classList.toggle("light", !!settings.light);
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", settings.light ? "#f4f0fa" : "#7e22ce");
+      [["#tog24", settings.h24], ["#togSecs", settings.secs], ["#togLight", settings.light]].forEach(([sel, on]) => {
+        const b = $(sel);
+        b.classList.toggle("on", !!on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      saveJSON(SETTINGS_KEY, settings);
+    };
+    const toggleSetting = (key) => {
+      settings[key] = !settings[key];
+      applySettings();
+      tick(true);
+      renderConvert();
+    };
+
+    /* ---------- Tabs + swipe ---------- */
+    const TABS = ["world", "saved", "convert", "settings"];
+    let currentTab = "world";
+
+    const setTab = (tab, { save = true } = {}) => {
+      if (!TABS.includes(tab)) tab = "world";
+      const fromIdx = TABS.indexOf(currentTab);
+      const toIdx = TABS.indexOf(tab);
+      $$(".tab-panel").forEach((p) => {
+        const on = p.dataset.panel === tab;
+        p.classList.remove("from-left", "from-right");
+        if (on && tab !== currentTab) p.classList.add(toIdx > fromIdx ? "from-right" : "from-left");
+        p.classList.toggle("active", on);
+      });
+      $$("#tabbar button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+      currentTab = tab;
+      if (save) saveJSON(TAB_KEY, tab);
+      if (tab === "saved") updateSaved(Date.now());
+      if (tab === "world") updateWorldRows(Date.now(), true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    $("#tabbar").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-tab]");
+      if (b) setTab(b.dataset.tab);
+    });
+    $$("#tabbar button").forEach((b) => {
+      const off = () => b.classList.remove("glass-press");
+      b.addEventListener("pointerdown", () => b.classList.add("glass-press"));
+      ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => b.addEventListener(ev, off));
+    });
+
+    let swipeStart = null;
+    $("#shell").addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) return;
+      if (e.target.closest("input, select, textarea, .chips")) { swipeStart = null; return; }
+      swipeStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+    }, { passive: true });
+    $("#shell").addEventListener("touchend", (e) => {
+      if (!swipeStart) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - swipeStart.x;
+      const dy = t.clientY - swipeStart.y;
+      const fast = Date.now() - swipeStart.t < 600;
+      swipeStart = null;
+      if (!fast || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+      const i = TABS.indexOf(currentTab);
+      const next = dx < 0 ? Math.min(TABS.length - 1, i + 1) : Math.max(0, i - 1);
+      if (next !== i) setTab(TABS[next]);
+    }, { passive: true });
+
+    /* ---------- Clock loop ---------- */
+    let lastMinute = -1;
+    const tick = (full = false) => {
+      const now = Date.now();
+      const minute = Math.floor(now / 60000);
+      if (minute !== lastMinute) {
+        lastMinute = minute;
+        refreshOffsets();
+        full = true;
+      }
+      renderHero(now);
+      if (currentTab === "world") updateWorldRows(now, full);
+      if (currentTab === "saved") updateSaved(now);
+    };
+    const loop = () => {
+      tick();
+      setTimeout(loop, 1000 - (Date.now() % 1000) + 5);
+    };
+
+    /* ---------- Wire up ---------- */
+    $("#zoneSearch").addEventListener("input", applyFilter);
+    $("#regionChips").addEventListener("click", (e) => {
+      const c = e.target.closest(".chip[data-region]");
+      if (!c) return;
+      activeRegion = c.dataset.region;
+      $$("#regionChips .chip").forEach((x) => x.classList.toggle("active", x === c));
+      applyFilter();
+    });
+    $("#zoneList").addEventListener("click", (e) => {
+      const s = e.target.closest("[data-star]");
+      if (s) toggleFav(s.dataset.star);
+    });
+    $("#savedGrid").addEventListener("click", (e) => {
+      const r = e.target.closest("[data-unsave]");
+      if (r) toggleFav(r.dataset.unsave);
+    });
+    $("#convFrom").addEventListener("change", setConvertNow);
+    $("#convWhen").addEventListener("input", renderConvert);
+    $("#convNow").addEventListener("click", setConvertNow);
+    $("#convPlus1").addEventListener("click", () => shiftConvert(1));
+    $("#convMinus1").addEventListener("click", () => shiftConvert(-1));
+    $("#tog24").addEventListener("click", () => toggleSetting("h24"));
+    $("#togSecs").addEventListener("click", () => toggleSetting("secs"));
+    $("#togLight").addEventListener("click", () => toggleSetting("light"));
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        lastMinute = -1;
+        tick(true);
+        checkForUpdate();
+      }
+    });
+
+    /* ---------- Updates (same flow as Senzer) ---------- */
+    const VERSION_URLS = ["./version.json", PAGES_URL + "version.json"];
+    const overlay = $("#updateOverlay");
+    let pendingVersion = null;
+    let currentVersion = "";
+
+    const fetchLatestVersion = async () => {
+      for (const base of VERSION_URLS) {
+        try {
+          const res = await fetch(`${base}?t=${Date.now()}`, { cache: "no-store" });
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (data && data.version) return { latest: String(data.version), note: data.note || "" };
+        } catch (e) {}
+      }
+      return null;
+    };
+
+    const hardReloadApp = async (version) => {
+      if (version) localStorage.setItem(VERSION_KEY, version);
+      try {
+        if ("serviceWorker" in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.unregister()));
+        }
+        if (window.caches && caches.keys) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        }
+      } catch (e) {}
+      const url = new URL(window.location.href);
+      url.searchParams.set("v", version || String(Date.now()));
+      window.location.replace(url.toString());
+    };
+
+    const checkForUpdate = async ({ manual = false } = {}) => {
+      const info = await fetchLatestVersion();
+      const msg = $("#updateMsg");
+      if (!info) {
+        if (manual) msg.textContent = "Couldn’t reach the update server — try again online.";
+        return;
+      }
+      currentVersion = info.latest;
+      $("#footNote").textContent = `Senzer Time · version ${info.latest} · Copyright © 2026 Senzer`;
+      const stored = localStorage.getItem(VERSION_KEY);
+      if (!stored) {
+        localStorage.setItem(VERSION_KEY, info.latest);
+        if (manual) msg.textContent = "You’re on the latest version.";
+        return;
+      }
+      if (stored === info.latest) {
+        if (manual) msg.textContent = "You’re on the latest version.";
+        return;
+      }
+      pendingVersion = info.latest;
+      $("#updateNote").textContent = `${info.note ? info.note + " " : ""}Tap Update to continue.`;
+      overlay.classList.add("show");
+      document.body.classList.add("update-locked");
+    };
+
+    $("#updateReload").addEventListener("click", () => {
+      document.body.classList.remove("update-locked");
+      hardReloadApp(pendingVersion);
+    });
+    $("#brandRefresh").addEventListener("click", () => hardReloadApp(pendingVersion || currentVersion || ""));
+    $("#btnCheckUpdate").addEventListener("click", () => {
+      $("#updateMsg").textContent = "Checking…";
+      checkForUpdate({ manual: true });
+    });
+
+    /* ---------- Install ---------- */
+    const INSTALL_SEEN_KEY = "szt_install_seen";
+    const isStandalone = () =>
+      (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || !!navigator.standalone;
+    let deferredInstall = null;
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstall = e;
+      $("#btnInstall").hidden = false;
+      if (!localStorage.getItem(INSTALL_SEEN_KEY) && !isStandalone()) $("#installOverlay").classList.add("show");
+    });
+    const closeInstall = () => {
+      localStorage.setItem(INSTALL_SEEN_KEY, "1");
+      $("#installOverlay").classList.remove("show");
+    };
+    const runInstall = async () => {
+      if (!deferredInstall) {
+        closeInstall();
+        setTab("settings");
+        return;
+      }
+      deferredInstall.prompt();
+      try { await deferredInstall.userChoice; } catch (e) {}
+      deferredInstall = null;
+      $("#btnInstall").hidden = true;
+      closeInstall();
+    };
+    $("#installLater").addEventListener("click", closeInstall);
+    $("#installAction").addEventListener("click", runInstall);
+    $("#btnInstall").addEventListener("click", runInstall);
+
+    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || "")
+      || (/Macintosh/i.test(navigator.userAgent || "") && (navigator.maxTouchPoints || 0) > 1);
+    if (isIOS && !isStandalone() && !localStorage.getItem(INSTALL_SEEN_KEY)) {
+      $("#installCopy").innerHTML = "In Safari tap <strong>Share</strong> → <strong>Add to Home Screen</strong> → <strong>Add</strong>. It’ll open like a normal app.";
+      $("#installAction").textContent = "Got it";
+      setTimeout(() => $("#installOverlay").classList.add("show"), 1400);
+    }
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js?v=1").then((reg) => {
+        reg.update().catch(() => {});
+      }).catch(() => {});
+    }
+
+    /* ---------- Boot ---------- */
+    refreshOffsets();
+    applySettings();
+    renderRegionChips();
+    buildWorldList();
+    renderSaved();
+    fillConvertSelect();
+    setConvertNow();
+    setTab(loadJSON(TAB_KEY, "world"), { save: false });
+    loop();
+    window.addEventListener("load", () => {
+      setTimeout(() => $("#loader").classList.add("hide"), 450);
+    });
+    setTimeout(() => $("#loader").classList.add("hide"), 2500);
+    checkForUpdate();
+    setInterval(checkForUpdate, 30000);
+  </script>
+</body>
+</html>
