@@ -42,7 +42,7 @@
       --heading: #071209;
       --accent-text: #166534;
       --kicker: #15803d;
-      --surface: linear-gradient(165deg, rgba(255,255,255,0.92), rgba(244,240,250,0.75));
+      --surface: linear-gradient(165deg, rgba(255,255,255,0.95), rgba(240,250,244,0.82));
       --surface-border: rgba(20, 83, 45, 0.16);
     }
     * { box-sizing: border-box; }
@@ -203,7 +203,7 @@
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
     }
-    body.light .card { box-shadow: 0 1px 0 rgba(15, 8, 28, 0.04), 0 8px 24px rgba(20, 83, 45, 0.08); }
+    body.light .card { box-shadow: 0 1px 0 rgba(7, 18, 9, 0.04), 0 8px 24px rgba(20, 83, 45, 0.08); }
 
     /* Hero: your local time */
     .hero {
@@ -319,7 +319,7 @@
     .zone-list { display: grid; gap: 0.5rem; }
     .zrow {
       display: grid;
-      grid-template-columns: 2.3rem 1fr auto auto;
+      grid-template-columns: 2.3rem minmax(0, 1fr) auto auto;
       align-items: center;
       gap: 0.6rem;
       padding: 0.7rem 0.6rem 0.7rem 0.75rem;
@@ -645,6 +645,45 @@
       outline-offset: 2px;
     }
 
+    /* Date/time field: iPhone Safari lets it spill out of its card unless it is reset */
+    input.field[type="datetime-local"] {
+      -webkit-appearance: none;
+      appearance: none;
+      display: block;
+      min-width: 0;
+      max-width: 100%;
+      min-height: 3.1rem;
+      text-align: left;
+    }
+    input.field::-webkit-date-and-time-value { text-align: left; }
+
+    /* Light mode touch-ups */
+    body.light .search {
+      background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2315803d' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 0.9rem center / 1.1rem,
+        rgba(34,197,94,0.07);
+    }
+    body.light select.field {
+      background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2315803d' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.9rem center / 1rem,
+        rgba(34,197,94,0.07);
+    }
+    body.light .zdn { border-color: rgba(20, 83, 45, 0.12); }
+    body.light .zdn.night { background: rgba(20, 83, 45, 0.2); }
+    body.light .scard .remove { background: rgba(20, 83, 45, 0.08); }
+    body.light .tabbar { border-top-color: rgba(20, 83, 45, 0.14); box-shadow: 0 -10px 30px rgba(20, 83, 45, 0.1); }
+    body.light .tabbar button.glass-press,
+    body.light .tabbar button:active { color: #14532d; border-color: rgba(20, 83, 45, 0.22); }
+    body.light .tab-ico { border-color: rgba(20, 83, 45, 0.14); }
+    body.light .star.on { color: #eab308; }
+
+    /* Small phones: keep the place name readable when seconds are showing */
+    @media (max-width: 480px) {
+      body.secs .zone-list .ztime b { font-size: 0.98rem; }
+      .zrow { gap: 0.5rem; }
+      .star { width: 2rem; }
+    }
+
     /* Mouse + trackpad: hover feedback */
     @media (hover: hover) and (pointer: fine) {
       html { scrollbar-width: thin; scrollbar-color: rgba(134, 239, 172, 0.35) transparent; }
@@ -716,6 +755,110 @@
     @media (min-width: 900px) and (max-width: 1100px) {
       .saved-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
+
+    /* Simple look (Settings → Simple look): flat and calm. No glows, no glass, plain lists. */
+    body.simple {
+      --surface: rgba(255, 255, 255, 0.045);
+      --surface-border: rgba(255, 255, 255, 0.09);
+      --hair: rgba(255, 255, 255, 0.09);
+      --solid: #16a34a;
+      --accent-ink: #4ade80;
+      --bar: rgba(5, 12, 8, 0.92);
+      background: var(--bg);
+    }
+    body.simple.light {
+      --surface: #ffffff;
+      --surface-border: rgba(20, 83, 45, 0.13);
+      --hair: rgba(20, 83, 45, 0.13);
+      --accent-ink: #15803d;
+      --bar: rgba(239, 248, 242, 0.94);
+      background: var(--bg);
+    }
+    body.simple::before { display: none; }
+    body.simple .card {
+      border-radius: 16px;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    body.simple .hero::after { display: none; }
+    body.simple .brand-name { background: none; color: var(--heading); }
+    body.simple .brand-name,
+    body.simple .heading,
+    body.simple .more-ask strong,
+    body.simple .sheet h3 {
+      font-family: Manrope, system-ui, -apple-system, sans-serif;
+      letter-spacing: -0.02em;
+    }
+    /* Clock digits use the system font so they stay the same width while ticking */
+    body.simple .hero-time,
+    body.simple .ztime b,
+    body.simple .scard .big {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    body.simple .logo-tile { background: var(--solid); box-shadow: none; }
+    body.simple .btn:not(.ghost) { background: var(--solid); box-shadow: none; }
+    body.simple .btn.ghost { border-color: var(--surface-border); }
+    body.simple .chip { background: transparent; border-color: var(--hair); }
+    body.simple .chip.active { background: var(--solid); border-color: transparent; box-shadow: none; }
+    body.simple .toggle.on { background: var(--solid); }
+    body.simple .search,
+    body.simple .field { background-color: var(--surface); border-color: var(--hair); }
+    body.simple .search:focus,
+    body.simple .field:focus { border-color: var(--solid); box-shadow: none; }
+
+    body.simple .zone-list,
+    body.simple .conv-list { gap: 0; }
+    body.simple .zrow {
+      background: none;
+      border: 0;
+      border-bottom: 1px solid var(--hair);
+      border-radius: 0;
+      padding: 0.8rem 0.1rem;
+    }
+    body.simple .zrow.me .zmain strong { color: var(--accent-ink); }
+    body.simple .zone-list .zrow:hover { box-shadow: none; background: var(--surface); }
+    body.simple .zdn,
+    body.simple .zdn.night { background: none; border-color: transparent; }
+    body.simple .ztime small { color: var(--muted); }
+    body.simple .scard .diff { color: var(--accent-ink); }
+
+    body.simple .tabbar {
+      background: var(--bar);
+      border-top: 1px solid var(--hair);
+      box-shadow: none;
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+    }
+    body.simple .tabbar button { color: var(--muted); }
+    body.simple .tabbar button.active { color: var(--accent-ink); }
+    body.simple .tabbar button.glass-press,
+    body.simple .tabbar button:active {
+      color: var(--accent-ink);
+      transform: scale(0.95);
+      background: none;
+      border-color: transparent;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    body.simple .tab-ico,
+    body.simple .tabbar button.active .tab-ico {
+      background: none;
+      border-color: transparent;
+      box-shadow: none;
+      font-size: 1.15rem;
+    }
+    body.simple .tabbar button:not(.active) .tab-ico { filter: grayscale(1); opacity: 0.65; }
+    body.simple .tabbar button.glass-press .tab-ico,
+    body.simple .tabbar button:active .tab-ico { transform: none; }
+    body.simple .sheet { border-radius: 18px; background: #0b1710; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4); }
+    @media (min-width: 900px) {
+      body.simple .zone-list { column-gap: 2.2rem; }
+      body.simple .tabbar { border: 1px solid var(--hair); }
+    }
   </style>
 </head>
 <body>
@@ -781,7 +924,7 @@
       <div class="kicker">World</div>
       <h2 class="heading">All time zones</h2>
       <input class="search" id="zoneSearch" type="search" placeholder="Search a city, country or zone…" autocomplete="off" enterkeyhint="search">
-      <div class="chips" id="regionChips" role="tablist" aria-label="Filter by region"></div>
+      <div class="chips" id="regionChips" role="group" aria-label="Filter by region"></div>
       <p class="count-note" id="zoneCount"></p>
       <div class="zone-list" id="zoneList"></div>
       <div class="more-box" id="zoneMore" hidden></div>
@@ -830,6 +973,10 @@
         <div class="setting-row">
           <div><strong>Light mode</strong><span>Switch between dark and light look.</span></div>
           <button type="button" class="toggle" id="togLight" aria-label="Light mode"><i></i></button>
+        </div>
+        <div class="setting-row">
+          <div><strong>Simple look</strong><span>Flat and calm, without the glow effects.</span></div>
+          <button type="button" class="toggle" id="togSimple" aria-label="Simple look"><i></i></button>
         </div>
       </div>
       <div class="card block block-pad">
@@ -916,6 +1063,16 @@
       "America/Mexico_City": "Mexico", "America/Bogota": "Colombia", "America/Lima": "Peru", "America/Caracas": "Venezuela",
       "America/Santiago": "Chile", "America/Sao_Paulo": "Brazil", "America/Argentina/Buenos_Aires": "Argentina",
       "Atlantic/Reykjavik": "Iceland", "UTC": "Coordinated Universal Time · GMT",
+      // Older zone names that Chrome still reports
+      "Asia/Katmandu": "Nepal", "Asia/Saigon": "Vietnam", "Asia/Rangoon": "Myanmar", "Asia/Yangon": "Myanmar",
+      "America/Buenos_Aires": "Argentina", "America/Nuuk": "Greenland", "America/Godthab": "Greenland",
+    };
+
+    // Chrome lists some cities under their old names; show (and search by) the current ones
+    const CITY_ALIAS = {
+      "Asia/Calcutta": "Kolkata", "Asia/Katmandu": "Kathmandu", "Asia/Rangoon": "Yangon", "Asia/Saigon": "Ho Chi Minh",
+      "Europe/Kiev": "Kyiv", "Atlantic/Faeroe": "Faroe", "America/Godthab": "Nuuk", "Africa/Asmera": "Asmara",
+      "Pacific/Truk": "Chuuk", "Pacific/Ponape": "Pohnpei", "Pacific/Enderbury": "Kanton",
     };
 
     const REGION_ORDER = ["Europe", "America", "Asia", "Africa", "Australia", "Pacific", "Atlantic", "Indian", "Antarctica", "Arctic", "UTC"];
@@ -931,17 +1088,31 @@
     const saveJSON = (key, v) => {
       try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {}
     };
-
-    const settings = Object.assign({ h24: true, secs: true, light: false }, loadJSON(SETTINGS_KEY, {}));
-    let favs = loadJSON(FAVS_KEY, null);
-    if (!Array.isArray(favs)) {
-      favs = ["Europe/London", "America/New_York", "Asia/Tokyo", "Australia/Sydney"].filter((z) => z !== LOCAL_ZONE);
-      saveJSON(FAVS_KEY, favs);
-    }
+    // Plain-string storage that never throws (some browsers block storage entirely)
+    const lsGet = (key) => {
+      try { return localStorage.getItem(key); } catch (e) { return null; }
+    };
+    const lsSet = (key, v) => {
+      try { localStorage.setItem(key, v); } catch (e) {}
+    };
 
     const isValidZone = (z) => {
       try { new Intl.DateTimeFormat("en-US", { timeZone: z }); return true; } catch (e) { return false; }
     };
+
+    const savedSettings = loadJSON(SETTINGS_KEY, {});
+    const settings = Object.assign(
+      { h24: true, secs: true, light: false, simple: false },
+      savedSettings && typeof savedSettings === "object" ? savedSettings : {}
+    );
+    let favs = loadJSON(FAVS_KEY, null);
+    if (!Array.isArray(favs)) {
+      favs = ["Europe/London", "America/New_York", "Asia/Tokyo", "Australia/Sydney"].filter((z) => z !== LOCAL_ZONE);
+      saveJSON(FAVS_KEY, favs);
+    } else {
+      // Drop anything this browser can't show, so one bad entry can't break Saved or Convert
+      favs = favs.filter((z, i, a) => typeof z === "string" && a.indexOf(z) === i && isValidZone(z));
+    }
 
     const ZONES = (() => {
       let list = [];
@@ -963,7 +1134,7 @@
         if (cache.has(z)) return cache.get(z);
         const parts = z.split("/");
         const region = z === "UTC" || parts.length === 1 ? "UTC" : parts[0];
-        const city = z === "UTC" ? "UTC" : prettyName(parts[parts.length - 1]);
+        const city = z === "UTC" ? "UTC" : (CITY_ALIAS[z] || prettyName(parts[parts.length - 1]));
         const sub = parts.length > 2 ? prettyName(parts[1]) : "";
         const country = COUNTRY[z] || "";
         const label = sub ? `${city}, ${sub}` : city;
@@ -1049,7 +1220,7 @@
     };
     const isNight = (d) => {
       const h = d.getUTCHours();
-      return h < 6 || h >= 20;
+      return h < 6 || h >= 18;
     };
     const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -1084,8 +1255,11 @@
     let activeRegion = "All";
     let rowRefs = [];
 
+    // Your own zone is pinned first, then everything runs west → east
     const sortedZones = () => ZONES.slice().sort((a, b) =>
-      offOf(a) - offOf(b) || zoneInfo(a).label.localeCompare(zoneInfo(b).label));
+      (b === LOCAL_ZONE) - (a === LOCAL_ZONE)
+      || offOf(a) - offOf(b)
+      || zoneInfo(a).label.localeCompare(zoneInfo(b).label));
 
     const renderRegionChips = () => {
       const present = new Set(ZONES.map((z) => zoneInfo(z).region));
@@ -1115,7 +1289,7 @@
         sub: $(".zsub", el),
         time: $(".ztime b", el),
         day: $(".ztime small", el),
-        last: { sub: "", day: "", dn: "" },
+        last: { time: "", sub: "", day: "", dn: "" },
       }));
       applyFilter();
     };
@@ -1207,10 +1381,13 @@
         if (!r.visible) return;
         const d = wallAt(r.z, now);
         const t = fmtTime(d);
-        r.time.textContent = t.ampm ? `${t.main} ${t.ampm}` : t.main;
+        const time = t.ampm ? `${t.main} ${t.ampm}` : t.main;
+        if (time !== r.last.time) { r.time.textContent = time; r.last.time = time; }
         if (!full && d.getUTCSeconds() !== 0) return;
         const info = zoneInfo(r.z);
-        const sub = `${info.place} · ${fmtOffset(offOf(r.z))} · ${fmtDiff(r.z)}`;
+        const sub = r.z === LOCAL_ZONE
+          ? `${info.place} · ${fmtOffset(offOf(r.z))}`
+          : `${info.place} · ${fmtOffset(offOf(r.z))} · ${fmtDiff(r.z)}`;
         if (sub !== r.last.sub) { r.sub.textContent = sub; r.last.sub = sub; }
         const rd = relDay(d, localWall);
         const day = rd === "Today" ? fmtDate(d) : rd;
@@ -1343,9 +1520,11 @@
     /* ---------- Settings ---------- */
     const applySettings = () => {
       document.body.classList.toggle("light", !!settings.light);
+      document.body.classList.toggle("simple", !!settings.simple);
+      document.body.classList.toggle("secs", !!settings.secs);
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute("content", settings.light ? "#eff8f2" : "#15803d");
-      [["#tog24", settings.h24], ["#togSecs", settings.secs], ["#togLight", settings.light]].forEach(([sel, on]) => {
+      if (meta) meta.setAttribute("content", settings.light ? "#eff8f2" : settings.simple ? "#050c08" : "#15803d");
+      [["#tog24", settings.h24], ["#togSecs", settings.secs], ["#togLight", settings.light], ["#togSimple", settings.simple]].forEach(([sel, on]) => {
         const b = $(sel);
         b.classList.toggle("on", !!on);
         b.setAttribute("aria-pressed", on ? "true" : "false");
@@ -1373,7 +1552,12 @@
         if (on && tab !== currentTab) p.classList.add(toIdx > fromIdx ? "from-right" : "from-left");
         p.classList.toggle("active", on);
       });
-      $$("#tabbar button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+      $$("#tabbar button").forEach((b) => {
+        const on = b.dataset.tab === tab;
+        b.classList.toggle("active", on);
+        if (on) b.setAttribute("aria-current", "page");
+        else b.removeAttribute("aria-current");
+      });
       currentTab = tab;
       if (save) saveJSON(TAB_KEY, tab);
       if (tab === "saved") updateSaved(Date.now());
@@ -1460,9 +1644,14 @@
 
     // Keyboard shortcuts for Mac / desktop: "/" or Cmd+K jumps to search, Esc clears it
     const finePointer = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    if (finePointer) $("#zoneSearch").placeholder = "Search a city, country or zone…  (press / )";
+    if (finePointer && window.innerWidth >= 900) $("#zoneSearch").placeholder = "Search a city, country or zone…  (press / )";
     document.addEventListener("keydown", (e) => {
       const search = $("#zoneSearch");
+      // Enter in search closes the on-screen keyboard so the results are visible
+      if (e.key === "Enter" && e.target === search) {
+        search.blur();
+        return;
+      }
       const typing = /^(INPUT|SELECT|TEXTAREA)$/.test((e.target && e.target.tagName) || "");
       const cmdK = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k";
       const slash = e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey && !typing;
@@ -1497,6 +1686,7 @@
     $("#tog24").addEventListener("click", () => toggleSetting("h24"));
     $("#togSecs").addEventListener("click", () => toggleSetting("secs"));
     $("#togLight").addEventListener("click", () => toggleSetting("light"));
+    $("#togSimple").addEventListener("click", () => toggleSetting("simple"));
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
         lastMinute = -1;
@@ -1524,7 +1714,7 @@
     };
 
     const hardReloadApp = async (version) => {
-      if (version) localStorage.setItem(VERSION_KEY, version);
+      if (version) lsSet(VERSION_KEY, version);
       try {
         if ("serviceWorker" in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -1549,16 +1739,20 @@
       }
       currentVersion = info.latest;
       $("#footNote").textContent = `Senzer Time · version ${info.latest} · Copyright © 2026 Senzer`;
-      const stored = localStorage.getItem(VERSION_KEY);
+      const stored = lsGet(VERSION_KEY);
       if (!stored) {
-        localStorage.setItem(VERSION_KEY, info.latest);
+        lsSet(VERSION_KEY, info.latest);
         if (manual) msg.textContent = "You’re on the latest version.";
         return;
       }
-      if (stored === info.latest) {
+      // Versions are dates (2026-12-19-05), so they compare as text. Only a newer one counts:
+      // while a release is still rolling out, the server can briefly hand back the old number.
+      if (info.latest <= stored) {
         if (manual) msg.textContent = "You’re on the latest version.";
         return;
       }
+      if (manual) msg.textContent = "";
+      $("#installOverlay").classList.remove("show");
       pendingVersion = info.latest;
       const note = String(info.note || "").trim();
       $("#updateNote").textContent = `${note ? note + (/[.!?…]$/.test(note) ? " " : ". ") : ""}Tap Update to continue.`;
@@ -1586,16 +1780,20 @@
       e.preventDefault();
       deferredInstall = e;
       $("#btnInstall").hidden = false;
-      if (!localStorage.getItem(INSTALL_SEEN_KEY) && !isStandalone()) $("#installOverlay").classList.add("show");
+      showInstall();
     });
+    // Never stack the install hint on top of the update popup
+    const showInstall = () => {
+      if (lsGet(INSTALL_SEEN_KEY) || isStandalone() || overlay.classList.contains("show")) return;
+      $("#installOverlay").classList.add("show");
+    };
     const closeInstall = () => {
-      localStorage.setItem(INSTALL_SEEN_KEY, "1");
+      lsSet(INSTALL_SEEN_KEY, "1");
       $("#installOverlay").classList.remove("show");
     };
     const runInstall = async () => {
       if (!deferredInstall) {
         closeInstall();
-        setTab("settings");
         return;
       }
       deferredInstall.prompt();
@@ -1610,14 +1808,15 @@
 
     const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || "")
       || (/Macintosh/i.test(navigator.userAgent || "") && (navigator.maxTouchPoints || 0) > 1);
-    if (isIOS && !isStandalone() && !localStorage.getItem(INSTALL_SEEN_KEY)) {
+    if (isIOS && !isStandalone() && !lsGet(INSTALL_SEEN_KEY)) {
       $("#installCopy").innerHTML = "In Safari tap <strong>Share</strong> → <strong>Add to Home Screen</strong> → <strong>Add</strong>. It’ll open like a normal app.";
       $("#installAction").textContent = "Got it";
-      setTimeout(() => $("#installOverlay").classList.add("show"), 1400);
+      $("#installLater").hidden = true;
+      setTimeout(showInstall, 1800);
     }
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js?v=5").then((reg) => {
+      navigator.serviceWorker.register("./sw.js?v=6").then((reg) => {
         reg.update().catch(() => {});
       }).catch(() => {});
     }
@@ -1637,7 +1836,9 @@
     });
     setTimeout(() => $("#loader").classList.add("hide"), 2500);
     checkForUpdate();
-    setInterval(checkForUpdate, 30000);
+    setInterval(() => {
+      if (document.visibilityState === "visible") checkForUpdate();
+    }, 30000);
   </script>
 </body>
 </html>
