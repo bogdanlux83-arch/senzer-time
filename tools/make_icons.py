@@ -9,9 +9,9 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 ASSETS = ROOT / "assets"
 
-TOP = (192, 132, 252)
-MID = (126, 34, 206)
-BOTTOM = (46, 6, 82)
+TOP = (134, 239, 172)
+MID = (21, 128, 61)
+BOTTOM = (5, 46, 22)
 
 
 def lerp(a, b, t):
