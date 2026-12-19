@@ -322,6 +322,11 @@
       gap: 0.6rem;
       padding: 0.7rem 0.6rem 0.7rem 0.75rem;
       border-radius: 18px;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      box-shadow: none;
+      content-visibility: auto;
+      contain-intrinsic-size: 0 70px;
     }
     .zrow.me { border-color: rgba(134,239,172,0.55); }
     .zdn {
@@ -1407,7 +1412,7 @@
     }
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js?v=2").then((reg) => {
+      navigator.serviceWorker.register("./sw.js?v=3").then((reg) => {
         reg.update().catch(() => {});
       }).catch(() => {});
     }
