@@ -413,7 +413,7 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .scard .remove {
+    .remove {
       appearance: none;
       border: 0;
       background: rgba(255,255,255,0.06);
@@ -531,9 +531,9 @@
       bottom: 0;
       z-index: 40;
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 0.3rem;
-      padding: 0.5rem 0.6rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.2rem;
+      padding: 0.5rem 0.45rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
       background:
         linear-gradient(180deg, rgba(255,255,255,0.1), rgba(255,255,255,0.02) 42%, rgba(4,14,9,0.18)),
         var(--tabbar);
@@ -614,8 +614,12 @@
     }
     .overlay.show { display: flex; }
     /* Update popup sits in the middle of the screen on every device */
-    #updateOverlay { align-items: center; padding-bottom: 1rem; }
+    #updateOverlay { align-items: center; padding-bottom: 1rem; z-index: 160; }
+    #timerOverlay { align-items: center; padding-bottom: 1rem; }
     .sheet {
+      max-height: calc(100vh - 2rem);
+      max-height: calc(100dvh - 2rem);
+      overflow-y: auto;
       width: min(420px, 100%);
       padding: 1.3rem 1.2rem 1.1rem;
       border-radius: 22px;
@@ -704,8 +708,8 @@
     body.light .status.mid { color: #b45309; background: rgba(245, 158, 11, 0.16); }
 
     /* Star + remove buttons: same look, bigger touch area */
-    .star, .scard .remove { position: relative; }
-    .star::after, .scard .remove::after { content: ""; position: absolute; inset: -0.45rem -0.3rem; }
+    .star, .remove { position: relative; }
+    .star::after, .remove::after { content: ""; position: absolute; inset: -0.45rem -0.3rem; }
     @keyframes starPop {
       0% { transform: scale(1); }
       45% { transform: scale(1.5) rotate(-14deg); }
@@ -803,7 +807,194 @@
       color: var(--muted);
     }
 
+    /* Timer or stopwatch running: a small live pill in the top bar on every other tab */
+    .run-pill {
+      appearance: none;
+      margin-left: auto;
+      border: 1px solid rgba(134, 239, 172, 0.45);
+      background: rgba(34, 197, 94, 0.14);
+      color: var(--heading);
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      padding: 0.45rem 0.8rem;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .run-pill[hidden] { display: none; }
+
+    /* Rows and saved cards open a details sheet */
+    .zone-list .zrow, .conv-list .zrow, .scard { cursor: pointer; }
+    .zrow:focus-visible, .scard:focus-visible { outline: 2px solid rgba(134, 239, 172, 0.85); outline-offset: 2px; }
+    .scard .sub {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-top: 0.1rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Tools: timer, stopwatch, countdowns */
+    .tools-layout { display: grid; gap: 1rem; }
+    .tool { padding: 1rem; min-width: 0; }
+    .tool-big {
+      font-family: Syne, sans-serif;
+      font-weight: 800;
+      font-size: clamp(2.3rem, 12vw, 3.2rem);
+      line-height: 1.1;
+      color: var(--heading);
+      font-variant-numeric: tabular-nums;
+      margin: 0 0 0.7rem;
+      white-space: nowrap;
+    }
+    .tool-big small { font-size: 0.5em; color: var(--muted); }
+    .tool .chips { padding: 0.8rem 0; }
+    .tool .btn-row + .btn-row { margin-top: 0.5rem; }
+    .tool-note { margin: 0.8rem 0 0; font-size: 0.78rem; color: var(--muted); font-weight: 600; line-height: 1.45; }
+    .btn:disabled { opacity: 0.4; cursor: default; transform: none; filter: none; }
+    .btn.small { padding: 0.5rem 0.85rem; font-size: 0.8rem; }
+    .laps { margin: 0.8rem 0 0; padding: 0; list-style: none; max-height: 11.5rem; overflow-y: auto; }
+    .laps:empty { display: none; }
+    .laps li {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.8rem;
+      padding: 0.5rem 0;
+      border-top: 1px solid var(--line);
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .laps li b { color: var(--heading); }
+    .ev-list { display: grid; margin-bottom: 0.9rem; }
+    .ev-list:empty { display: none; }
+    .ev {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 0.7rem;
+      padding: 0.65rem 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .ev strong { display: block; color: var(--heading); font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ev span { display: block; color: var(--muted); font-size: 0.74rem; font-weight: 600; }
+    .ev-when { text-align: right; }
+    .ev-when b { display: block; font-family: Syne, sans-serif; font-size: 1.05rem; color: var(--heading); white-space: nowrap; }
+    .ev-when small { font-size: 0.7rem; color: var(--kicker); font-weight: 700; white-space: nowrap; }
+    .ev-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; align-items: center; }
+    .ev-form .field { margin-bottom: 0; }
+    .ev-form .span2 { grid-column: 1 / -1; }
+
+    /* Convert: best time to call */
+    .plan { padding: 1rem; margin-top: 0.9rem; }
+    .plan[hidden] { display: none; }
+    .plan-sum { margin: 0 0 0.6rem; font-size: 0.86rem; color: var(--muted); font-weight: 600; line-height: 1.45; }
+    .plan-best { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0 0 0.9rem; }
+    .plan-row { margin-top: 0.65rem; }
+    .plan-name {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.6rem;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--heading);
+      margin-bottom: 0.25rem;
+    }
+    .plan-name strong { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .plan-name span { color: var(--muted); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .plan-strip {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(24, minmax(0, 1fr));
+      gap: 1px;
+      height: 1.6rem;
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .plan-strip.all { height: 2rem; }
+    .plan-strip i { background: rgba(148, 163, 184, 0.18); }
+    .plan-strip i.p1 { background: rgba(245, 158, 11, 0.55); }
+    .plan-strip i.p2 { background: #22c55e; }
+    .plan-strip .pm {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      margin-left: -1.5px;
+      background: #fff;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+    .plan-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-top: 0.35rem;
+    }
+    .plan-key { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; margin-top: 0.7rem; font-size: 0.72rem; font-weight: 700; color: var(--muted); }
+    .plan-key span { display: inline-flex; align-items: center; gap: 0.35rem; }
+    .plan-key i { width: 0.7rem; height: 0.7rem; border-radius: 3px; background: rgba(148, 163, 184, 0.3); }
+    .plan-key i.p1 { background: rgba(245, 158, 11, 0.7); }
+    .plan-key i.p2 { background: #22c55e; }
+    body.light .plan-strip i { background: rgba(100, 116, 139, 0.2); }
+    body.light .plan-strip i.p1 { background: rgba(245, 158, 11, 0.6); }
+    body.light .plan-strip i.p2 { background: #16a34a; }
+    body.light .plan-strip .pm { background: #071209; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7); }
+
+    /* City details sheet (the sheet itself is always dark, in both looks) */
+    body.sheet-open { overflow: hidden; }
+    .sheet .btn.ghost { color: #f5fff8; border-color: rgba(187, 247, 208, 0.28); }
+    .sheet .field { color: #e8eef7; border-color: rgba(187, 247, 208, 0.28); }
+    .sheet .field::placeholder { color: #7f9789; }
+    .sheet .field-label { color: #bbf7d0; }
+    .sheet .remove, body.light .sheet .remove {
+      background: rgba(255, 255, 255, 0.09);
+      color: #cfe3d6;
+      width: 2.1rem;
+      height: 2.1rem;
+      border-radius: 11px;
+    }
+    .zs-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.8rem; }
+    .zs-head h3 { margin: 0; overflow-wrap: anywhere; }
+    .zs-head p { margin: 0.15rem 0 0; font-size: 0.82rem; font-weight: 600; }
+    .zs-time {
+      font-family: Syne, sans-serif;
+      font-weight: 800;
+      font-size: 2.5rem;
+      line-height: 1.1;
+      color: #f5fff8;
+      font-variant-numeric: tabular-nums;
+      margin-top: 0.8rem;
+      white-space: nowrap;
+    }
+    .zs-time small { font-size: 0.45em; color: #b3c9bb; margin-left: 0.25rem; }
+    .zs-date { color: #b3c9bb; font-size: 0.88rem; font-weight: 700; margin-top: 0.2rem; }
+    .facts { margin: 0.9rem 0 1rem; }
+    .facts div {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.55rem 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.86rem;
+    }
+    .facts dt { color: #b3c9bb; font-weight: 600; flex: 0 0 auto; }
+    .facts dd { margin: 0; color: #f5fff8; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+    .zs-saved { margin-bottom: 1rem; }
+    .zs-saved[hidden] { display: none; }
+    .zs-order { margin-top: 0.5rem; color: #b3c9bb; font-size: 0.78rem; font-weight: 600; }
+
     /* Date/time field: iPhone Safari lets it spill out of its card unless it is reset */
+    input.field[type="date"],
     input.field[type="datetime-local"] {
       -webkit-appearance: none;
       appearance: none;
@@ -828,7 +1019,7 @@
     }
     body.light .zdn { border-color: rgba(20, 83, 45, 0.12); }
     body.light .zdn.night { background: rgba(20, 83, 45, 0.2); }
-    body.light .scard .remove { background: rgba(20, 83, 45, 0.08); }
+    body.light .remove { background: rgba(20, 83, 45, 0.08); }
     body.light .tabbar { border-top-color: rgba(20, 83, 45, 0.14); box-shadow: 0 -10px 30px rgba(20, 83, 45, 0.1); }
     body.light .tabbar button.glass-press,
     body.light .tabbar button:active { color: #14532d; border-color: rgba(20, 83, 45, 0.22); }
@@ -864,8 +1055,8 @@
       .btn.ghost:hover { border-color: rgba(134, 239, 172, 0.6); }
       .star { transition: transform 0.18s var(--ease-out), color 0.2s ease, background 0.2s ease; }
       .star:hover { color: #facc15; background: rgba(255, 255, 255, 0.07); }
-      .scard .remove { transition: background 0.2s ease, color 0.2s ease; }
-      .scard .remove:hover { background: rgba(248, 113, 113, 0.22); color: var(--heading); }
+      .remove { transition: background 0.2s ease, color 0.2s ease; }
+      .remove:hover { background: rgba(248, 113, 113, 0.22); color: var(--heading); }
       .logo-tile { transition: transform 0.25s var(--ease-out); }
       .brand:hover .logo-tile { transform: rotate(-8deg) scale(1.05); }
       .tabbar button:hover:not(.active) { color: var(--heading); background: rgba(255, 255, 255, 0.07); }
@@ -895,11 +1086,14 @@
       .conv-layout { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 1.1rem; align-items: start; }
       .conv-layout .conv-box { margin-bottom: 0; position: sticky; top: 1.2rem; }
       .settings-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem; align-items: start; }
+      .tools-layout { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; align-items: start; }
+      .tool-big { font-size: 3rem; }
+      .plan { margin-top: 1.1rem; }
       .tabbar {
         left: 50%;
         right: auto;
         bottom: 1.1rem;
-        width: min(480px, calc(100% - 2rem));
+        width: min(580px, calc(100% - 2rem));
         transform: translateX(-50%);
         padding: 0.4rem;
         border: 1px solid rgba(255, 255, 255, 0.18);
@@ -952,6 +1146,9 @@
     /* Clock digits use the system font so they stay the same width while ticking */
     body.simple .hero-time,
     body.simple .ztime b,
+    body.simple .tool-big,
+    body.simple .zs-time,
+    body.simple .ev-when b,
     body.simple .scard .big {
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       font-weight: 700;
@@ -1017,6 +1214,8 @@
     body.simple .daybar i { background: var(--solid); }
     body.simple .toast { background: #0b1710; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35); }
     body.simple .day-range::-webkit-slider-thumb { border-color: var(--solid); box-shadow: none; }
+    body.simple .run-pill { background: none; border-color: var(--hair); }
+    body.simple .plan-strip i.p2, body.simple .plan-key i.p2 { background: var(--solid); }
     @media (min-width: 900px) {
       body.simple .zone-list { column-gap: 2.2rem; }
       body.simple .tabbar { border: 1px solid var(--hair); }
@@ -1053,6 +1252,45 @@
     </div>
   </div>
 
+  <div class="overlay" id="zoneOverlay" role="dialog" aria-modal="true" aria-labelledby="zsName">
+    <div class="sheet">
+      <div class="zs-head">
+        <div>
+          <h3 id="zsName"></h3>
+          <p id="zsPlace"></p>
+        </div>
+        <button type="button" class="remove" id="zsClose" aria-label="Close">✕</button>
+      </div>
+      <div class="zs-time" id="zsTime"></div>
+      <div class="zs-date" id="zsDate"></div>
+      <dl class="facts" id="zsFacts"></dl>
+      <div class="zs-saved" id="zsSaved" hidden>
+        <label class="field-label" for="zsNick">Nickname</label>
+        <input class="field" id="zsNick" type="text" maxlength="24" placeholder="e.g. Mum, Office, Home" autocomplete="off" enterkeyhint="done" style="margin-bottom:0.6rem">
+        <div class="btn-row">
+          <button type="button" class="btn ghost small" id="zsUp">↑ Move earlier</button>
+          <button type="button" class="btn ghost small" id="zsDown">↓ Move later</button>
+        </div>
+        <div class="zs-order" id="zsOrder"></div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn" id="zsConvert" style="flex:1">Convert time</button>
+        <button type="button" class="btn ghost" id="zsFav" style="flex:1">☆ Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="timerOverlay" role="alertdialog" aria-modal="true" aria-labelledby="timerDoneTitle">
+    <div class="sheet">
+      <h3 id="timerDoneTitle">⏰ Time’s up</h3>
+      <p id="timerDoneNote">Your timer has finished.</p>
+      <div class="btn-row">
+        <button type="button" class="btn ghost" id="timerAgain" style="flex:1">Repeat</button>
+        <button type="button" class="btn" id="timerOk" style="flex:1">Done</button>
+      </div>
+    </div>
+  </div>
+
   <main class="shell" id="shell">
     <header class="topbar">
       <button type="button" class="brand" id="brandRefresh" aria-label="Refresh Senzer Time">
@@ -1064,6 +1302,7 @@
           <span class="brand-sub">Every time zone, live</span>
         </span>
       </button>
+      <button type="button" class="run-pill" id="runPill" data-goto="tools" hidden></button>
     </header>
 
     <section class="card hero" aria-live="off">
@@ -1099,7 +1338,7 @@
     <section class="tab-panel" id="panelSaved" data-panel="saved">
       <div class="kicker">Saved</div>
       <h2 class="heading">Your clocks</h2>
-      <p class="copy">Tap ☆ on any zone in World to pin it here.</p>
+      <p class="copy">Tap a clock to give it a nickname, change the order or see when its clocks change.</p>
       <div class="saved-grid" id="savedGrid"></div>
     </section>
 
@@ -1122,9 +1361,56 @@
           <button type="button" class="btn" id="convNow">Now</button>
           <button type="button" class="btn ghost" id="convPlus1">+1 hour</button>
           <button type="button" class="btn ghost" id="convMinus1">−1 hour</button>
+          <button type="button" class="btn ghost" id="convCopy">Copy times</button>
         </div>
       </div>
-      <div class="conv-list" id="convList"></div>
+      <div>
+        <div class="conv-list" id="convList"></div>
+        <div class="card plan" id="planBox" hidden></div>
+      </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="panelTools" data-panel="tools">
+      <div class="kicker">Tools</div>
+      <h2 class="heading">Handy tools</h2>
+      <div class="tools-layout">
+        <div class="card tool">
+          <span class="label">Timer</span>
+          <div class="tool-big" id="timerOut" role="timer">05:00</div>
+          <div class="daybar" aria-hidden="true"><i id="timerFill"></i></div>
+          <div class="chips" id="timerPresets" role="group" aria-label="Timer length"></div>
+          <div class="btn-row">
+            <button type="button" class="btn" id="timerStart">Start</button>
+            <button type="button" class="btn ghost" id="timerReset">Reset</button>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn ghost small" data-timer-add="-1">−1 min</button>
+            <button type="button" class="btn ghost small" data-timer-add="1">+1 min</button>
+            <button type="button" class="btn ghost small" data-timer-add="5">+5 min</button>
+          </div>
+          <p class="tool-note">Keep Senzer Time open to hear the alarm.</p>
+        </div>
+        <div class="card tool">
+          <span class="label">Stopwatch</span>
+          <div class="tool-big" role="timer"><span id="swMain">00:00</span><small id="swCs">.00</small></div>
+          <div class="btn-row">
+            <button type="button" class="btn" id="swStart">Start</button>
+            <button type="button" class="btn ghost" id="swLap">Lap</button>
+            <button type="button" class="btn ghost" id="swReset">Reset</button>
+          </div>
+          <ol class="laps" id="swLaps" aria-label="Laps"></ol>
+        </div>
+        <div class="card tool">
+          <span class="label">Countdown to a date</span>
+          <div class="ev-list" id="evList"></div>
+          <div class="ev-form">
+            <input class="field span2" id="evName" type="text" maxlength="30" placeholder="What’s coming up? e.g. Holiday" autocomplete="off" enterkeyhint="done" aria-label="Event name">
+            <input class="field" id="evDate" type="date" aria-label="Event date">
+            <button type="button" class="btn" id="evAdd">Add</button>
+          </div>
+          <div class="chips" id="evQuick" role="group" aria-label="Quick add"></div>
+        </div>
       </div>
     </section>
 
@@ -1152,6 +1438,10 @@
         <div class="setting-row">
           <div><strong>Larger text</strong><span>Makes everything bigger and easier to read.</span></div>
           <button type="button" class="toggle" id="togBig" aria-label="Larger text"><i></i></button>
+        </div>
+        <div class="setting-row">
+          <div><strong>Timer sound</strong><span>Beep when a timer finishes.</span></div>
+          <button type="button" class="toggle" id="togSound" aria-label="Timer sound"><i></i></button>
         </div>
       </div>
       <div class="card block block-pad">
@@ -1181,6 +1471,7 @@
     <button type="button" class="active" data-tab="world"><span class="tab-ico">🌍</span>World</button>
     <button type="button" data-tab="saved"><span class="tab-ico">⭐</span>Saved</button>
     <button type="button" data-tab="convert"><span class="tab-ico">🔁</span>Convert</button>
+    <button type="button" data-tab="tools"><span class="tab-ico">⏱️</span>Tools</button>
     <button type="button" data-tab="settings"><span class="tab-ico">⚙️</span>Settings</button>
   </nav>
 
@@ -1192,6 +1483,10 @@
     const FAVS_KEY = "szt_favs";
     const TAB_KEY = "szt_tab";
     const VERSION_KEY = "szt_version";
+    const NAMES_KEY = "szt_names";
+    const TIMER_KEY = "szt_timer";
+    const SW_KEY = "szt_stopwatch";
+    const EVENTS_KEY = "szt_events";
     const PAGES_URL = "https://bogdanlux83-arch.github.io/senzer-time/";
 
     const LOCAL_ZONE = (() => {
@@ -1255,6 +1550,30 @@
       "Pacific/Truk": "Chuuk", "Pacific/Ponape": "Pohnpei", "Pacific/Enderbury": "Kanton",
     };
 
+    // Short names people type into search ("EST", "CET", "IST")
+    const ABBR = {
+      "America/New_York": "EST EDT ET", "America/Toronto": "EST EDT ET", "America/Chicago": "CST CDT CT",
+      "America/Mexico_City": "CST", "America/Denver": "MST MDT MT", "America/Phoenix": "MST",
+      "America/Los_Angeles": "PST PDT PT", "America/Vancouver": "PST PDT PT", "America/Anchorage": "AKST AKDT",
+      "America/Halifax": "AST ADT", "America/St_Johns": "NST NDT", "America/Sao_Paulo": "BRT",
+      "America/Argentina/Buenos_Aires": "ART", "America/Buenos_Aires": "ART", "Pacific/Honolulu": "HST",
+      "Europe/London": "GMT BST", "Europe/Dublin": "GMT IST", "Europe/Lisbon": "WET WEST",
+      "Europe/Paris": "CET CEST", "Europe/Berlin": "CET CEST", "Europe/Madrid": "CET CEST", "Europe/Rome": "CET CEST",
+      "Europe/Amsterdam": "CET CEST", "Europe/Brussels": "CET CEST", "Europe/Zurich": "CET CEST",
+      "Europe/Vienna": "CET CEST", "Europe/Stockholm": "CET CEST", "Europe/Oslo": "CET CEST",
+      "Europe/Copenhagen": "CET CEST", "Europe/Warsaw": "CET CEST", "Europe/Prague": "CET CEST",
+      "Europe/Budapest": "CET CEST", "Europe/Belgrade": "CET CEST", "Europe/Zagreb": "CET CEST",
+      "Europe/Bucharest": "EET EEST", "Europe/Chisinau": "EET EEST", "Europe/Sofia": "EET EEST",
+      "Europe/Athens": "EET EEST", "Europe/Helsinki": "EET EEST", "Europe/Kyiv": "EET EEST", "Europe/Kiev": "EET EEST",
+      "Europe/Istanbul": "TRT", "Europe/Moscow": "MSK", "Africa/Cairo": "EET", "Africa/Lagos": "WAT",
+      "Africa/Johannesburg": "SAST", "Africa/Nairobi": "EAT", "Asia/Dubai": "GST", "Asia/Karachi": "PKT",
+      "Asia/Kolkata": "IST", "Asia/Calcutta": "IST", "Asia/Dhaka": "BST", "Asia/Bangkok": "ICT",
+      "Asia/Jakarta": "WIB", "Asia/Singapore": "SGT", "Asia/Manila": "PHT", "Asia/Hong_Kong": "HKT",
+      "Asia/Shanghai": "CST Beijing", "Asia/Seoul": "KST", "Asia/Tokyo": "JST", "Australia/Perth": "AWST",
+      "Australia/Adelaide": "ACST ACDT", "Australia/Brisbane": "AEST", "Australia/Sydney": "AEST AEDT",
+      "Australia/Melbourne": "AEST AEDT", "Pacific/Auckland": "NZST NZDT", "UTC": "Zulu",
+    };
+
     const REGION_ORDER = ["Europe", "America", "Asia", "Africa", "Australia", "Pacific", "Atlantic", "Indian", "Antarctica", "Arctic", "UTC"];
 
     const loadJSON = (key, fallback) => {
@@ -1282,7 +1601,7 @@
 
     const savedSettings = loadJSON(SETTINGS_KEY, {});
     const settings = Object.assign(
-      { h24: true, secs: true, light: false, simple: false, big: false },
+      { h24: true, secs: true, light: false, simple: false, big: false, sound: true },
       savedSettings && typeof savedSettings === "object" ? savedSettings : {}
     );
     let favs = loadJSON(FAVS_KEY, null);
@@ -1318,18 +1637,30 @@
         const sub = parts.length > 2 ? prettyName(parts[1]) : "";
         const country = COUNTRY[z] || "";
         const label = sub ? `${city}, ${sub}` : city;
+        const hay = `${city} ${sub} ${region} ${country} ${ABBR[z] || ""} ${z}`.toLowerCase();
         const info = {
           id: z,
           region,
           city,
           label,
           place: country ? country.split(" · ")[0] : (sub || prettyName(region)),
-          hay: `${city} ${sub} ${region} ${country} ${z}`.toLowerCase(),
+          hay,
+          // Separate words, so a short search like "est" finds EST rather than every "west"
+          tokens: hay.split(/[\s/_·(),]+/).filter(Boolean),
         };
         cache.set(z, info);
         return info;
       };
     })();
+
+    // Nicknames for saved clocks ("Mum", "Office"), keyed by zone
+    let names = loadJSON(NAMES_KEY, {});
+    if (!names || typeof names !== "object" || Array.isArray(names)) names = {};
+    const nickOf = (z) => (typeof names[z] === "string" ? names[z].trim() : "");
+    const nameOf = (z) => nickOf(z) || zoneInfo(z).label;
+    const setText = (el, v) => {
+      if (el && el.textContent !== v) el.textContent = v;
+    };
 
     // Offsets are read via Intl, then wall times are computed by shifting UTC (fast for 400+ rows)
     const partsFmt = new Map();
@@ -1477,7 +1808,7 @@
       list.innerHTML = zones.map((z) => {
         const info = zoneInfo(z);
         const fav = favs.includes(z);
-        return `<div class="card zrow${z === LOCAL_ZONE ? " me" : ""}" data-z="${escapeHtml(z)}">
+        return `<div class="card zrow${z === LOCAL_ZONE ? " me" : ""}" data-z="${escapeHtml(z)}" tabindex="0">
           <div class="zdn" aria-hidden="true"></div>
           <div class="zmain"><strong>${escapeHtml(info.label)}${z === LOCAL_ZONE ? " · you" : ""}</strong><span class="zsub"></span></div>
           <div class="ztime"><b></b><small></small></div>
@@ -1564,7 +1895,8 @@
         const info = zoneInfo(r.z);
         const inRegion = region === "All"
           || (popular ? POPULAR.has(r.z) || r.z === LOCAL_ZONE : info.region === region);
-        const ok = inRegion && words.every((w) => info.hay.includes(w));
+        const ok = inRegion && words.every((w) =>
+          (w.length >= 4 && info.hay.includes(w)) || info.tokens.some((t) => t.startsWith(w)));
         let vis = false;
         if (ok) {
           matched++;
@@ -1580,8 +1912,8 @@
       $("#zoneCount").textContent = !matched
         ? ""
         : shown < matched
-          ? `Showing ${shown} of ${matched} ${noun} · sorted west → east`
-          : `${matched} ${noun} · sorted west → east`;
+          ? `Showing ${shown} of ${matched} ${noun} · tap one for details`
+          : `${matched} ${noun} · tap one for details`;
       renderMore(matched, shown, popular);
       let empty = $("#zoneEmpty");
       if (!matched) {
@@ -1664,8 +1996,9 @@
       });
       renderSaved();
       renderConvert();
+      fillZoneSheet();
       if (!quiet) {
-        const name = zoneInfo(z).label;
+        const name = nameOf(z);
         showToast(on ? `Saved ${name}` : `Removed ${name}`, () => toggleFav(z, { quiet: true, at: i }));
       }
     };
@@ -1679,9 +2012,11 @@
       }
       grid.innerHTML = favs.map((z) => {
         const info = zoneInfo(z);
-        return `<div class="card scard" data-z="${escapeHtml(z)}">
-          <div class="top"><span class="city">${escapeHtml(info.label)}</span>
-            <button type="button" class="remove" data-unsave="${escapeHtml(z)}" aria-label="Remove ${escapeHtml(info.label)}">✕</button></div>
+        const name = nameOf(z);
+        return `<div class="card scard" data-z="${escapeHtml(z)}" tabindex="0">
+          <div class="top"><span class="city">${escapeHtml(name)}</span>
+            <button type="button" class="remove" data-unsave="${escapeHtml(z)}" aria-label="Remove ${escapeHtml(name)}">✕</button></div>
+          ${name !== info.label ? `<div class="sub">${escapeHtml(info.label)}</div>` : ""}
           <div class="big"></div>
           <div class="meta"><span class="sdate"></span><br><span class="diff"></span></div>
           <span class="status"></span>
@@ -1746,37 +2081,192 @@
       slide.setAttribute("aria-valuetext", `${m[1]}:${m[2]}`);
     };
 
+    // Everything the converter compares against: you, then your saved clocks
+    const convertTargets = (from) => [LOCAL_ZONE, ...favs].filter((z, i, a) => a.indexOf(z) === i && z !== from);
+    const timeText = (d) => {
+      const t = fmtTime(d, { secs: false });
+      return t.ampm ? `${t.main} ${t.ampm}` : t.main;
+    };
+    const relText = (d, fromWall) => {
+      const rd = relDay(d, fromWall);
+      return rd === "Today" ? "same day" : rd === "Tomorrow" ? "next day" : "day before";
+    };
+
     const renderConvert = () => {
       const from = $("#convFrom").value || LOCAL_ZONE;
       const inst = instantFromWall(from, $("#convWhen").value);
       const out = $("#convList");
+      $("#convCopy").disabled = inst == null;
       if (inst == null) {
         out.innerHTML = `<div class="card empty">Pick a date and time above.</div>`;
+        renderPlan(from, []);
         return;
       }
       syncSlider();
       const fromWall = new Date(inst + offsetMin(from, new Date(inst)) * 60000);
-      const targets = [LOCAL_ZONE, ...favs].filter((z, i, a) => a.indexOf(z) === i && z !== from);
+      const targets = convertTargets(from);
       if (!targets.length) {
         out.innerHTML = `<div class="card empty">Save a few clocks and they’ll line up here to compare.<br>
           <button type="button" class="btn" data-goto="world">Browse cities</button></div>`;
+        renderPlan(from, []);
         return;
       }
       out.innerHTML = targets.map((z) => {
         const info = zoneInfo(z);
         const off = offsetMin(z, new Date(inst));
         const d = new Date(inst + off * 60000);
-        const t = fmtTime(d, { secs: false });
-        const rd = relDay(d, fromWall);
-        const rel = rd === "Today" ? "same day" : rd === "Tomorrow" ? "next day" : "day before";
         const st = dayStatus(d);
-        return `<div class="card zrow">
+        return `<div class="card zrow" data-z="${escapeHtml(z)}" tabindex="0">
           <div class="zdn${st.night ? " night" : ""}" aria-hidden="true">${st.icon}</div>
-          <div class="zmain"><strong>${escapeHtml(info.label)}${z === LOCAL_ZONE ? " · you" : ""}</strong><span>${st.label} · ${escapeHtml(info.place)} · ${fmtOffset(off)}</span></div>
-          <div class="ztime"><b>${t.ampm ? `${t.main} ${t.ampm}` : t.main}</b><small>${fmtDate(d)} · ${rel}</small></div>
+          <div class="zmain"><strong>${escapeHtml(nameOf(z))}${z === LOCAL_ZONE ? " · you" : ""}</strong><span>${st.label} · ${escapeHtml(info.place)} · ${fmtOffset(off)}</span></div>
+          <div class="ztime"><b>${timeText(d)}</b><small>${fmtDate(d)} · ${relText(d, fromWall)}</small></div>
           <span></span>
         </div>`;
       }).join("");
+      renderPlan(from, targets);
+    };
+
+    // The converted times as plain text, ready to paste into a message
+    const convertSummary = () => {
+      const from = $("#convFrom").value || LOCAL_ZONE;
+      const inst = instantFromWall(from, $("#convWhen").value);
+      if (inst == null) return "";
+      const fromWall = new Date(inst + offsetMin(from, new Date(inst)) * 60000);
+      const lines = [`${fmtDate(fromWall)}, ${timeText(fromWall)} in ${nameOf(from)}`];
+      convertTargets(from).forEach((z) => {
+        const d = new Date(inst + offsetMin(z, new Date(inst)) * 60000);
+        const rel = relText(d, fromWall);
+        lines.push(`= ${timeText(d)} in ${nameOf(z)}${rel === "same day" ? "" : ` (${rel})`}`);
+      });
+      return lines.join("\n");
+    };
+    const copyText = async (text) => {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (e) {}
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        ta.remove();
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    };
+
+    /* ---------- Best time to call ---------- */
+    // 2 = working hours, 1 = awake, 0 = asleep
+    const planScore = (h) => (h >= 9 && h < 17 ? 2 : h >= 7 && h < 22 ? 1 : 0);
+    const fmtHour = (h) => {
+      h = ((h % 24) + 24) % 24;
+      return settings.h24 ? `${pad(h)}:00` : `${h % 12 || 12} ${h >= 12 ? "PM" : "AM"}`;
+    };
+    let planKey = "";
+    let planZones = [];
+
+    const updatePlanMarker = () => {
+      const value = $("#convWhen").value || "";
+      const m = /T(\d{2}):(\d{2})/.exec(value);
+      if (!m) return;
+      const left = `${(((+m[1]) * 60 + (+m[2])) / 1440) * 100}%`;
+      $$("#planBox .pm").forEach((el) => { el.style.left = left; });
+      const from = planZones[0];
+      const inst = instantFromWall(from, value);
+      if (inst == null) return;
+      const fromWall = new Date(inst + offsetMin(from, new Date(inst)) * 60000);
+      $$("#planBox [data-plan-t]").forEach((el) => {
+        const z = el.dataset.planT;
+        const d = new Date(inst + offsetMin(z, new Date(inst)) * 60000);
+        const rel = relText(d, fromWall);
+        setText(el, `${timeText(d)}${rel === "same day" ? "" : " · " + rel}`);
+      });
+    };
+
+    const renderPlan = (from, targets) => {
+      const box = $("#planBox");
+      const date = ($("#convWhen").value || "").slice(0, 10);
+      if (!targets.length || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        box.hidden = true;
+        planKey = "";
+        return;
+      }
+      const zones = [from, ...targets];
+      const key = [date, settings.h24, ...zones.map((z) => `${z}=${nameOf(z)}`)].join("|");
+      if (key !== planKey) {
+        planKey = key;
+        planZones = zones;
+        // One column per hour of the day in the "from" zone, one score per city
+        const cols = [];
+        for (let h = 0; h < 24; h++) {
+          const inst = instantFromWall(from, `${date}T${pad(h)}:00`);
+          cols.push(zones.map((z) => planScore(new Date(inst + offsetMin(z, new Date(inst)) * 60000).getUTCHours())));
+        }
+        const all = cols.map((c) => Math.min(...c));
+        const ranges = (level) => {
+          const out = [];
+          let start = -1;
+          for (let h = 0; h <= 24; h++) {
+            const ok = h < 24 && all[h] >= level;
+            if (ok && start < 0) start = h;
+            if (!ok && start >= 0) { out.push([start, h]); start = -1; }
+          }
+          return out;
+        };
+        const where = `${escapeHtml(nameOf(from))} time`;
+        let best = ranges(2);
+        let sum = `Everyone is in working hours at these times (${where}):`;
+        if (!best.length) {
+          best = ranges(1);
+          sum = `Working hours never line up, but everyone is awake at these times (${where}):`;
+        }
+        if (!best.length) {
+          // Nobody-asleep is impossible: pick the hour with the fewest people asleep
+          let bestH = 12;
+          let bestS = -1;
+          cols.forEach((c, h) => {
+            const s = c.reduce((a, v) => a + (v ? 10 + v : 0), 0);
+            if (s > bestS || (s === bestS && Math.abs(h - 13) < Math.abs(bestH - 13))) { bestS = s; bestH = h; }
+          });
+          best = [[bestH, bestH + 1]];
+          sum = `Someone is always asleep. The least awkward hour (${where}):`;
+        }
+        const strip = (scores, extra = "") =>
+          `<div class="plan-strip${extra}">${scores.map((s, h) => `<i class="p${s}" data-h="${h}"></i>`).join("")}<b class="pm"></b></div>`;
+        const scale = settings.h24 ? ["00", "06", "12", "18", "24"] : ["12a", "6a", "12p", "6p", "12a"];
+        box.innerHTML = `<span class="label">Best time to call</span>
+          <p class="plan-sum">${sum}</p>
+          <div class="plan-best">${best.slice(0, 4).map(([a, b]) =>
+            `<button type="button" class="chip" data-plan-h="${a}">${fmtHour(a)} – ${fmtHour(b)}</button>`).join("")}</div>
+          <div class="plan-row">
+            <div class="plan-name"><strong>Everyone</strong><span>${escapeHtml(nameOf(from))} time</span></div>
+            ${strip(all, " all")}
+            <div class="plan-scale" aria-hidden="true">${scale.map((s) => `<span>${s}</span>`).join("")}</div>
+          </div>
+          ${zones.map((z, i) => `<div class="plan-row">
+            <div class="plan-name"><strong>${escapeHtml(nameOf(z))}${z === LOCAL_ZONE ? " · you" : ""}</strong><span data-plan-t="${escapeHtml(z)}"></span></div>
+            ${strip(cols.map((c) => c[i]))}
+          </div>`).join("")}
+          <div class="plan-key" aria-hidden="true">
+            <span><i class="p2"></i>Working hours (9–5)</span><span><i class="p1"></i>Awake</span><span><i></i>Asleep</span>
+          </div>
+          <p class="tool-note">Tap a bar to jump to that hour.</p>`;
+      }
+      box.hidden = false;
+      updatePlanMarker();
+    };
+    const setConvertHour = (h) => {
+      const from = $("#convFrom").value || LOCAL_ZONE;
+      const date = ($("#convWhen").value || toLocalInputValue(wallAt(from))).slice(0, 10);
+      $("#convWhen").value = `${date}T${pad(h)}:00`;
+      renderConvert();
     };
 
     const shiftConvert = (hours) => {
@@ -1786,6 +2276,423 @@
       const next = inst + hours * 3600000;
       $("#convWhen").value = toLocalInputValue(new Date(next + offsetMin(from, new Date(next)) * 60000));
       renderConvert();
+    };
+
+    /* ---------- City details sheet ---------- */
+    // When the clocks next change in a zone (daylight saving), found by stepping forward a year
+    const changeCache = new Map();
+    const nextChange = (z) => {
+      if (changeCache.has(z)) return changeCache.get(z);
+      const start = Date.now();
+      const before = offsetMin(z, new Date(start));
+      const STEP = 5 * 86400000;
+      let found = null;
+      for (let t = start + STEP; t <= start + 370 * 86400000; t += STEP) {
+        const after = offsetMin(z, new Date(t));
+        if (after === before) continue;
+        let lo = t - STEP;
+        let hi = t;
+        while (hi - lo > 60000) {
+          const mid = Math.floor((lo + hi) / 2);
+          if (offsetMin(z, new Date(mid)) === before) lo = mid;
+          else hi = mid;
+        }
+        found = { at: hi, before, delta: offsetMin(z, new Date(hi)) - before };
+        break;
+      }
+      changeCache.set(z, found);
+      return found;
+    };
+    const changeText = (z) => {
+      const c = nextChange(z);
+      if (!c || !c.delta) return "No clock changes here";
+      const a = Math.abs(c.delta);
+      const amount = a === 60 ? "1 hour" : a % 60 === 0 ? `${a / 60} hours` : `${a} min`;
+      const wall = new Date(c.at + c.before * 60000);
+      const year = wall.getUTCFullYear() === new Date().getFullYear() ? "" : ` ${wall.getUTCFullYear()}`;
+      return `${c.delta > 0 ? "Forward" : "Back"} ${amount} on ${fmtDate(wall)}${year}`;
+    };
+
+    let sheetZone = null;
+    let sheetReturn = null;
+    const zoneOverlay = $("#zoneOverlay");
+
+    const renderZoneClock = (now = Date.now()) => {
+      if (!sheetZone) return;
+      const d = wallAt(sheetZone, now);
+      const t = fmtTime(d);
+      const time = `${t.main}${t.ampm ? `<small>${t.ampm}</small>` : ""}`;
+      const el = $("#zsTime");
+      if (el.dataset.shown !== time) {
+        el.innerHTML = time;
+        el.dataset.shown = time;
+      }
+      const st = dayStatus(d);
+      const rd = relDay(d, wallAt(LOCAL_ZONE, now));
+      setText($("#zsDate"), `${st.icon} ${rd === "Today" ? "" : rd + " · "}${fmtDate(d)} · ${st.label}`);
+    };
+
+    const fillZoneSheet = () => {
+      const z = sheetZone;
+      if (!z) return;
+      const info = zoneInfo(z);
+      const i = favs.indexOf(z);
+      const saved = i >= 0;
+      $("#zsName").textContent = nameOf(z) + (z === LOCAL_ZONE ? " · you" : "");
+      $("#zsPlace").textContent = nickOf(z) ? `${info.label} · ${info.place}` : info.place;
+      const facts = [
+        ["Compared with you", z === LOCAL_ZONE ? "This is your time zone" : fmtDiff(z)],
+        ["UTC offset", fmtOffset(offOf(z))],
+        ["Next clock change", changeText(z)],
+        ["Zone name", z],
+      ];
+      $("#zsFacts").innerHTML = facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${escapeHtml(v)}</dd></div>`).join("");
+      $("#zsSaved").hidden = !saved;
+      const nick = $("#zsNick");
+      if (document.activeElement !== nick) nick.value = nickOf(z);
+      $("#zsUp").disabled = i <= 0;
+      $("#zsDown").disabled = !saved || i >= favs.length - 1;
+      $("#zsOrder").textContent = saved ? `Clock ${i + 1} of ${favs.length} in Saved.` : "";
+      const fav = $("#zsFav");
+      fav.textContent = saved ? "★ Remove" : "☆ Save";
+      fav.setAttribute("aria-pressed", saved ? "true" : "false");
+      renderZoneClock();
+    };
+
+    const openZone = (z) => {
+      if (!isValidZone(z)) return;
+      sheetReturn = document.activeElement;
+      sheetZone = z;
+      $("#zsNick").value = nickOf(z);
+      fillZoneSheet();
+      zoneOverlay.classList.add("show");
+      document.body.classList.add("sheet-open");
+      $("#zsClose").focus({ preventScroll: true });
+    };
+    const closeZone = () => {
+      if (!sheetZone) return;
+      sheetZone = null;
+      zoneOverlay.classList.remove("show");
+      document.body.classList.remove("sheet-open");
+      if (sheetReturn && document.contains(sheetReturn) && sheetReturn.focus) sheetReturn.focus({ preventScroll: true });
+      sheetReturn = null;
+    };
+    const moveFav = (z, dir) => {
+      const i = favs.indexOf(z);
+      const j = i + dir;
+      if (i < 0 || j < 0 || j >= favs.length) return;
+      [favs[i], favs[j]] = [favs[j], favs[i]];
+      saveFavs();
+      renderSaved();
+      renderConvert();
+      fillZoneSheet();
+    };
+
+    /* ---------- Tools: timer, stopwatch, countdowns ---------- */
+    const MIN = 60000;
+    const MAX_TIMER = 24 * 60 * MIN;
+    const num = (v, d) => (typeof v === "number" && isFinite(v) ? v : d);
+    const fmtClock = (ms) => {
+      const s = Math.max(0, Math.ceil(ms / 1000));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      return h ? `${h}:${pad(m)}:${pad(s % 60)}` : `${pad(m)}:${pad(s % 60)}`;
+    };
+    const fmtDur = (ms) => {
+      const s = Math.round(ms / 1000);
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const r = s % 60;
+      return [h ? `${h} h` : "", m ? `${m} min` : "", r && !h ? `${r} sec` : ""].filter(Boolean).join(" ") || "0 sec";
+    };
+
+    // The alarm is a short triple beep made in the browser, so there is no sound file to download
+    let audioCtx = null;
+    const unlockAudio = () => {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx && Ctx) audioCtx = new Ctx();
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      } catch (e) {}
+    };
+    const beep = () => {
+      if (!audioCtx) return;
+      try {
+        const t = audioCtx.currentTime;
+        [0, 0.2, 0.4].forEach((dt) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = 880;
+          gain.gain.setValueAtTime(0.0001, t + dt);
+          gain.gain.exponentialRampToValueAtTime(0.3, t + dt + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + dt + 0.15);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t + dt);
+          osc.stop(t + dt + 0.17);
+        });
+      } catch (e) {}
+    };
+    let alarmTimer = 0;
+    const stopAlarm = () => {
+      clearInterval(alarmTimer);
+      alarmTimer = 0;
+    };
+    const startAlarm = () => {
+      stopAlarm();
+      let rings = 0;
+      const ring = () => {
+        if (settings.sound) beep();
+        try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+        if (++rings >= 30) stopAlarm();
+      };
+      ring();
+      alarmTimer = setInterval(ring, 1500);
+    };
+
+    // Timer. It is stored as an end time, so it stays right if the app is closed and reopened.
+    const TIMER_PRESETS = [1, 3, 5, 10, 15, 25, 45, 60];
+    const savedTimer = loadJSON(TIMER_KEY, {}) || {};
+    const timer = {
+      total: Math.min(MAX_TIMER, Math.max(MIN, num(savedTimer.total, 5 * MIN))),
+      left: 0,
+      endAt: num(savedTimer.endAt, 0),
+      running: savedTimer.running === true,
+    };
+    timer.left = Math.min(timer.total, Math.max(0, num(savedTimer.left, timer.total)));
+    if (timer.running && !timer.endAt) timer.running = false;
+    const saveTimer = () => saveJSON(TIMER_KEY, timer);
+    const timerLeft = (now = Date.now()) => (timer.running ? Math.max(0, timer.endAt - now) : timer.left);
+
+    const renderTimer = (now = Date.now()) => {
+      const left = timerLeft(now);
+      setText($("#timerOut"), fmtClock(left));
+      $("#timerFill").style.width = `${Math.max(0, Math.min(100, (1 - left / timer.total) * 100)).toFixed(1)}%`;
+    };
+    const renderTimerControls = () => {
+      const left = timerLeft();
+      setText($("#timerStart"), timer.running ? "Pause" : left < timer.total ? "Resume" : "Start");
+      $("#timerReset").disabled = !timer.running && left >= timer.total;
+      $$("#timerPresets .chip").forEach((c) => {
+        const on = +c.dataset.min * MIN === timer.total;
+        c.classList.toggle("active", on);
+        c.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      renderTimer();
+    };
+    const timerStart = () => {
+      unlockAudio();
+      if (timer.left <= 0) timer.left = timer.total;
+      timer.endAt = Date.now() + timer.left;
+      timer.running = true;
+      saveTimer();
+      syncTools();
+    };
+    const timerPause = () => {
+      timer.left = timerLeft();
+      timer.running = false;
+      timer.endAt = 0;
+      saveTimer();
+      syncTools();
+    };
+    const timerSet = (ms) => {
+      timer.total = Math.min(MAX_TIMER, Math.max(MIN, ms));
+      timer.left = timer.total;
+      timer.running = false;
+      timer.endAt = 0;
+      saveTimer();
+      syncTools();
+    };
+    const timerAdjust = (delta) => {
+      const now = Date.now();
+      const fresh = !timer.running && timer.left >= timer.total;
+      const left = Math.min(MAX_TIMER, Math.max(timer.running ? 5000 : MIN, timerLeft(now) + delta));
+      if (timer.running) timer.endAt = now + left;
+      else timer.left = left;
+      timer.total = fresh ? left : Math.max(timer.total, left);
+      saveTimer();
+      syncTools();
+    };
+    const timerFinish = (now) => {
+      const endedAt = timer.endAt;
+      const late = now - endedAt;
+      timer.running = false;
+      timer.left = timer.total;
+      timer.endAt = 0;
+      saveTimer();
+      if (late > 12 * 3600000) return;
+      $("#timerDoneNote").textContent = late > 15000
+        ? `Your ${fmtDur(timer.total)} timer finished at ${timeText(wallAt(LOCAL_ZONE, endedAt))}.`
+        : `Your ${fmtDur(timer.total)} timer has finished.`;
+      $("#timerOverlay").classList.add("show");
+      if (late <= 60000) startAlarm();
+      $("#timerOk").focus({ preventScroll: true });
+    };
+    const closeTimerDone = () => {
+      stopAlarm();
+      $("#timerOverlay").classList.remove("show");
+      syncTools();
+    };
+
+    // Stopwatch
+    const savedSw = loadJSON(SW_KEY, {}) || {};
+    const sw = {
+      running: savedSw.running === true,
+      startAt: num(savedSw.startAt, 0),
+      elapsed: Math.max(0, num(savedSw.elapsed, 0)),
+      laps: Array.isArray(savedSw.laps) ? savedSw.laps.filter((n) => typeof n === "number" && isFinite(n)).slice(0, 99) : [],
+    };
+    if (sw.running && !sw.startAt) sw.running = false;
+    const saveSw = () => saveJSON(SW_KEY, sw);
+    const swElapsed = (now = Date.now()) => sw.elapsed + (sw.running ? Math.max(0, now - sw.startAt) : 0);
+    const fmtSw = (ms) => {
+      const cs = Math.floor(ms / 10);
+      const s = Math.floor(cs / 100);
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      return { main: `${h ? h + ":" : ""}${pad(m)}:${pad(s % 60)}`, cs: `.${pad(cs % 100)}` };
+    };
+    const swText = (ms) => {
+      const t = fmtSw(ms);
+      return t.main + t.cs;
+    };
+    const renderSw = (now = Date.now()) => {
+      const t = fmtSw(swElapsed(now));
+      setText($("#swMain"), t.main);
+      setText($("#swCs"), t.cs);
+    };
+    const renderSwControls = () => {
+      const elapsed = swElapsed();
+      setText($("#swStart"), sw.running ? "Stop" : elapsed ? "Resume" : "Start");
+      $("#swLap").disabled = !sw.running;
+      $("#swReset").disabled = sw.running || !elapsed;
+      $("#swLaps").innerHTML = sw.laps.map((total, i) =>
+        `<li><span>Lap ${i + 1}</span><b>${swText(total - (i ? sw.laps[i - 1] : 0))}</b><span>${swText(total)}</span></li>`
+      ).reverse().join("");
+      renderSw();
+    };
+
+    // One loop drives both while either is running; it stops itself when nothing is
+    let toolLoopId = 0;
+    let toolLoopMs = 0;
+    const renderRunning = (now) => {
+      const done = $("#timerOverlay").classList.contains("show");
+      const title = done ? "⏰ Time’s up · Senzer Time"
+        : timer.running ? `${fmtClock(timerLeft(now))} · Senzer Time` : "Senzer Time";
+      if (document.title !== title) document.title = title;
+      const pill = $("#runPill");
+      const show = (timer.running || sw.running) && currentTab !== "tools";
+      if (pill.hidden === show) pill.hidden = !show;
+      if (show) {
+        const text = timer.running ? `⏱ ${fmtClock(timerLeft(now))}` : `⏱ ${fmtSw(swElapsed(now)).main}`;
+        setText(pill, text);
+        const label = timer.running ? "Timer running. Open Tools" : "Stopwatch running. Open Tools";
+        if (pill.getAttribute("aria-label") !== label) pill.setAttribute("aria-label", label);
+      }
+    };
+    const toolTick = () => {
+      const now = Date.now();
+      if (timer.running && now >= timer.endAt) {
+        timerFinish(now);
+        syncTools();
+        return;
+      }
+      if (currentTab === "tools") {
+        renderTimer(now);
+        renderSw(now);
+      }
+      renderRunning(now);
+    };
+    // Call after any change: redraws the controls and starts or stops the loop
+    const syncTools = () => {
+      renderTimerControls();
+      renderSwControls();
+      renderRunning(Date.now());
+      const want = sw.running ? 50 : timer.running ? 200 : 0;
+      if (want !== toolLoopMs) {
+        clearInterval(toolLoopId);
+        toolLoopId = want ? setInterval(toolTick, want) : 0;
+        toolLoopMs = want;
+      }
+    };
+
+    // Countdowns to a date
+    const eventTarget = (date) => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date || "");
+      return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : NaN;
+    };
+    let events = loadJSON(EVENTS_KEY, []);
+    events = Array.isArray(events)
+      ? events.filter((e) => e && typeof e.name === "string" && isFinite(eventTarget(e.date)))
+        .map((e, i) => ({ id: String(e.id || `e${i}`), name: e.name.slice(0, 30), date: e.date }))
+      : [];
+    const saveEvents = () => saveJSON(EVENTS_KEY, events);
+    const startOfToday = (now) => {
+      const d = new Date(now);
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    };
+    const eventText = (target, now) => {
+      const days = Math.round((target - startOfToday(now)) / 86400000);
+      if (days === 0) return { big: "Today", sub: "It’s here 🎉" };
+      if (days < 0) return { big: `${-days} day${days === -1 ? "" : "s"} ago`, sub: "" };
+      const mins = Math.floor((target - now) / 60000);
+      const h = Math.floor(mins / 60);
+      if (days === 1) return { big: "Tomorrow", sub: `${h}h ${mins % 60}m to go` };
+      if (days >= 14) {
+        const w = Math.floor(days / 7);
+        return { big: `${days} days`, sub: `${w} weeks${days % 7 ? ` ${days % 7}d` : ""} to go` };
+      }
+      return { big: `${days} days`, sub: `${Math.floor(h / 24)}d ${h % 24}h ${mins % 60}m to go` };
+    };
+    const eventDateText = (target) => {
+      const d = new Date(target);
+      return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+    };
+    // The next time a fixed day of the year comes round, as YYYY-MM-DD
+    const nextOn = (month, day) => {
+      const now = Date.now();
+      let y = new Date(now).getFullYear();
+      if (new Date(y, month, day).getTime() < startOfToday(now)) y++;
+      return `${y}-${pad(month + 1)}-${pad(day)}`;
+    };
+    const QUICK_EVENTS = [["🎆", "New Year", 0, 1], ["🎄", "Christmas", 11, 25], ["🎃", "Halloween", 9, 31]];
+
+    const updateEvents = (now = Date.now()) => {
+      $$("#evList .ev").forEach((row) => {
+        const ev = events.find((e) => e.id === row.dataset.ev);
+        if (!ev) return;
+        const t = eventText(eventTarget(ev.date), now);
+        setText($(".ev-when b", row), t.big);
+        setText($(".ev-when small", row), t.sub);
+      });
+    };
+    const renderEvents = () => {
+      const now = Date.now();
+      const today = startOfToday(now);
+      // Coming up first (soonest at the top), then anything already past
+      const sorted = events.slice().sort((a, b) => {
+        const ta = eventTarget(a.date);
+        const tb = eventTarget(b.date);
+        return (ta < today) - (tb < today) || (ta < today ? tb - ta : ta - tb);
+      });
+      $("#evList").innerHTML = sorted.map((ev) => `<div class="ev" data-ev="${escapeHtml(ev.id)}">
+          <div><strong>${escapeHtml(ev.name)}</strong><span>${eventDateText(eventTarget(ev.date))}</span></div>
+          <div class="ev-when"><b></b><small></small></div>
+          <button type="button" class="remove" data-ev-del="${escapeHtml(ev.id)}" aria-label="Remove ${escapeHtml(ev.name)}">✕</button>
+        </div>`).join("");
+      $("#evQuick").innerHTML = QUICK_EVENTS
+        .map(([icon, name, month, day]) => ({ icon, name, date: nextOn(month, day) }))
+        .filter((q) => !events.some((e) => e.name === q.name && e.date === q.date))
+        .map((q) => `<button type="button" class="chip" data-ev-quick="${q.name}" data-date="${q.date}">+ ${q.icon} ${q.name}</button>`)
+        .join("");
+      $("#evQuick").hidden = !$("#evQuick").innerHTML;
+      updateEvents(now);
+    };
+    const addEvent = (name, date) => {
+      events.push({ id: `${Date.now()}${Math.random().toString(36).slice(2, 6)}`, name: name.slice(0, 30), date });
+      saveEvents();
+      renderEvents();
     };
 
     /* ---------- Settings ---------- */
@@ -1798,7 +2705,7 @@
       if (meta) meta.setAttribute("content", settings.light ? "#eff8f2" : settings.simple ? "#050c08" : "#15803d");
       [
         ["#tog24", settings.h24], ["#togSecs", settings.secs], ["#togLight", settings.light],
-        ["#togSimple", settings.simple], ["#togBig", settings.big],
+        ["#togSimple", settings.simple], ["#togBig", settings.big], ["#togSound", settings.sound],
       ].forEach(([sel, on]) => {
         const b = $(sel);
         b.classList.toggle("on", !!on);
@@ -1815,7 +2722,7 @@
     };
 
     /* ---------- Tabs + swipe ---------- */
-    const TABS = ["world", "saved", "convert", "settings"];
+    const TABS = ["world", "saved", "convert", "tools", "settings"];
     let currentTab = "world";
 
     const setTab = (tab, { save = true } = {}) => {
@@ -1838,6 +2745,8 @@
       if (save) saveJSON(TAB_KEY, tab);
       if (tab === "saved") updateSaved(Date.now());
       if (tab === "world") updateWorldRows(Date.now(), true);
+      if (tab === "tools") updateEvents();
+      syncTools();
       window.scrollTo({ top: 0, behavior: "smooth" });
     };
 
@@ -1854,7 +2763,7 @@
     let swipeStart = null;
     $("#shell").addEventListener("touchstart", (e) => {
       if (e.touches.length !== 1) return;
-      if (e.target.closest("input, select, textarea, .chips")) { swipeStart = null; return; }
+      if (e.target.closest("input, select, textarea, .chips, .plan-strip, .laps")) { swipeStart = null; return; }
       swipeStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
     }, { passive: true });
     $("#shell").addEventListener("touchend", (e) => {
@@ -1883,6 +2792,8 @@
       renderHero(now);
       if (currentTab === "world") updateWorldRows(now, full);
       if (currentTab === "saved") updateSaved(now);
+      if (currentTab === "tools") updateEvents(now);
+      if (sheetZone) renderZoneClock(now);
     };
     const loop = () => {
       tick();
@@ -1942,12 +2853,32 @@
     if (finePointer && window.innerWidth >= 900) $("#zoneSearch").placeholder = "Search a city, country or zone…  (press / )";
     document.addEventListener("keydown", (e) => {
       const search = $("#zoneSearch");
+      if (e.key === "Escape" && $("#timerOverlay").classList.contains("show")) {
+        closeTimerDone();
+        return;
+      }
+      if (e.key === "Escape" && sheetZone) {
+        closeZone();
+        return;
+      }
       // Enter in search closes the on-screen keyboard so the results are visible
       if (e.key === "Enter" && e.target === search) {
         search.blur();
         return;
       }
+      // Enter or Space on a focused row or saved card opens its details
+      if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(".zrow[data-z], .scard[data-z]")) {
+        e.preventDefault();
+        openZone(e.target.dataset.z);
+        return;
+      }
       const typing = /^(INPUT|SELECT|TEXTAREA)$/.test((e.target && e.target.tagName) || "");
+      const modal = sheetZone || $$(".overlay.show").length > 0;
+      // 1–5 switch tabs on a keyboard
+      if (!typing && !modal && !e.metaKey && !e.ctrlKey && !e.altKey && /^[1-5]$/.test(e.key)) {
+        setTab(TABS[+e.key - 1]);
+        return;
+      }
       const cmdK = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k";
       const slash = e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey && !typing;
       if (cmdK || slash) {
@@ -1967,11 +2898,140 @@
     });
     $("#zoneList").addEventListener("click", (e) => {
       const s = e.target.closest("[data-star]");
-      if (s) toggleFav(s.dataset.star);
+      if (s) return toggleFav(s.dataset.star);
+      const row = e.target.closest(".zrow[data-z]");
+      if (row) openZone(row.dataset.z);
     });
     $("#savedGrid").addEventListener("click", (e) => {
       const r = e.target.closest("[data-unsave]");
-      if (r) toggleFav(r.dataset.unsave);
+      if (r) return toggleFav(r.dataset.unsave);
+      const card = e.target.closest(".scard[data-z]");
+      if (card) openZone(card.dataset.z);
+    });
+    $("#convList").addEventListener("click", (e) => {
+      const row = e.target.closest(".zrow[data-z]");
+      if (row) openZone(row.dataset.z);
+    });
+
+    // City details sheet
+    zoneOverlay.addEventListener("click", (e) => {
+      if (e.target === zoneOverlay) closeZone();
+    });
+    $("#zsClose").addEventListener("click", closeZone);
+    $("#zsFav").addEventListener("click", () => {
+      if (sheetZone) toggleFav(sheetZone, { quiet: true });
+    });
+    $("#zsUp").addEventListener("click", () => moveFav(sheetZone, -1));
+    $("#zsDown").addEventListener("click", () => moveFav(sheetZone, 1));
+    $("#zsNick").addEventListener("input", (e) => {
+      if (!sheetZone) return;
+      const v = e.target.value.trim().slice(0, 24);
+      if (v) names[sheetZone] = v;
+      else delete names[sheetZone];
+      saveJSON(NAMES_KEY, names);
+      renderSaved();
+      renderConvert();
+      fillZoneSheet();
+    });
+    $("#zsNick").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") e.target.blur();
+    });
+    $("#zsConvert").addEventListener("click", () => {
+      const z = sheetZone;
+      if (!z) return;
+      closeZone();
+      $("#convFrom").value = z;
+      setConvertNow();
+      setTab("convert");
+    });
+
+    // Converter extras
+    $("#convCopy").addEventListener("click", async () => {
+      const text = convertSummary();
+      if (!text) return;
+      const ok = await copyText(text);
+      showToast(ok ? "Copied. Paste it into a message." : "Couldn’t copy on this browser.");
+    });
+    $("#planBox").addEventListener("click", (e) => {
+      const pick = e.target.closest("[data-plan-h]");
+      if (pick) return setConvertHour(+pick.dataset.planH);
+      const cell = e.target.closest(".plan-strip i[data-h]");
+      if (cell) setConvertHour(+cell.dataset.h);
+    });
+
+    // Tools
+    $("#timerPresets").innerHTML = TIMER_PRESETS.map((m) =>
+      `<button type="button" class="chip" data-min="${m}">${m === 60 ? "1 hour" : m + " min"}</button>`).join("");
+    $("#timerPresets").addEventListener("click", (e) => {
+      const c = e.target.closest(".chip[data-min]");
+      if (c) timerSet(+c.dataset.min * MIN);
+    });
+    $("#timerStart").addEventListener("click", () => (timer.running ? timerPause() : timerStart()));
+    $("#timerReset").addEventListener("click", () => timerSet(timer.total));
+    $$("[data-timer-add]").forEach((b) => b.addEventListener("click", () => timerAdjust(+b.dataset.timerAdd * MIN)));
+    $("#timerOk").addEventListener("click", closeTimerDone);
+    $("#timerAgain").addEventListener("click", () => {
+      closeTimerDone();
+      timerStart();
+    });
+    $("#swStart").addEventListener("click", () => {
+      const now = Date.now();
+      if (sw.running) {
+        sw.elapsed = swElapsed(now);
+        sw.running = false;
+        sw.startAt = 0;
+      } else {
+        sw.startAt = now;
+        sw.running = true;
+      }
+      saveSw();
+      syncTools();
+    });
+    $("#swLap").addEventListener("click", () => {
+      if (!sw.running || sw.laps.length >= 99) return;
+      sw.laps.push(swElapsed());
+      saveSw();
+      renderSwControls();
+    });
+    $("#swReset").addEventListener("click", () => {
+      sw.running = false;
+      sw.startAt = 0;
+      sw.elapsed = 0;
+      sw.laps = [];
+      saveSw();
+      syncTools();
+    });
+    $("#evAdd").addEventListener("click", () => {
+      const date = $("#evDate").value;
+      if (!isFinite(eventTarget(date))) {
+        showToast("Pick a date first.");
+        $("#evDate").focus();
+        return;
+      }
+      addEvent($("#evName").value.trim() || "Countdown", date);
+      $("#evName").value = "";
+      $("#evDate").value = "";
+    });
+    $("#evName").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") $("#evAdd").click();
+    });
+    $("#evQuick").addEventListener("click", (e) => {
+      const q = e.target.closest("[data-ev-quick]");
+      if (q) addEvent(q.dataset.evQuick, q.dataset.date);
+    });
+    $("#evList").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-ev-del]");
+      if (!b) return;
+      const i = events.findIndex((ev) => ev.id === b.dataset.evDel);
+      if (i < 0) return;
+      const [gone] = events.splice(i, 1);
+      saveEvents();
+      renderEvents();
+      showToast(`Removed ${gone.name}`, () => {
+        events.splice(Math.min(i, events.length), 0, gone);
+        saveEvents();
+        renderEvents();
+      });
     });
     $("#convFrom").addEventListener("change", setConvertNow);
     $("#convWhen").addEventListener("input", renderConvert);
@@ -1983,10 +3043,18 @@
     $("#togLight").addEventListener("click", () => toggleSetting("light"));
     $("#togSimple").addEventListener("click", () => toggleSetting("simple"));
     $("#togBig").addEventListener("click", () => toggleSetting("big"));
+    $("#togSound").addEventListener("click", () => {
+      toggleSetting("sound");
+      if (settings.sound) {
+        unlockAudio();
+        beep();
+      }
+    });
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
         lastMinute = -1;
         tick(true);
+        toolTick();
         checkForUpdate();
       }
     });
@@ -2112,7 +3180,7 @@
     }
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js?v=7").then((reg) => {
+      navigator.serviceWorker.register("./sw.js?v=8").then((reg) => {
         reg.update().catch(() => {});
       }).catch(() => {});
     }
@@ -2125,6 +3193,7 @@
     renderSaved();
     fillConvertSelect();
     setConvertNow();
+    renderEvents();
     setTab(loadJSON(TAB_KEY, "world"), { save: false });
     loop();
     window.addEventListener("load", () => {
