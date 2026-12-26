@@ -1,1 +1,4 @@
-{"version": "2026-12-20-01", "note": "New Tools tab (timer, stopwatch, countdowns), best time to call, city details with nicknames, and Copy times"}
+{
+  "version": "2026-12-26-01",
+  "note": "Removed emoji from Senzer Time."
+}

@@ -586,6 +586,7 @@
       display: grid;
       place-items: center;
       font-size: 0.9rem;
+      color: inherit;
       background: linear-gradient(160deg, rgba(255,255,255,0.16), rgba(255,255,255,0.02)), rgba(34, 197, 94, 0.1);
       border: 1px solid rgba(255, 255, 255, 0.12);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
@@ -598,6 +599,21 @@
     }
     .tabbar button.glass-press .tab-ico,
     .tabbar button:active .tab-ico { transform: scale(1.14); }
+    .tab-ico svg {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .zdn {
+      font-size: 0.58rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
 
     /* Update + install sheets */
     .overlay {
@@ -1468,11 +1484,11 @@
   </div>
 
   <nav class="tabbar" id="tabbar" aria-label="Sections">
-    <button type="button" class="active" data-tab="world"><span class="tab-ico">🌍</span>World</button>
-    <button type="button" data-tab="saved"><span class="tab-ico">⭐</span>Saved</button>
-    <button type="button" data-tab="convert"><span class="tab-ico">🔁</span>Convert</button>
-    <button type="button" data-tab="tools"><span class="tab-ico">⏱️</span>Tools</button>
-    <button type="button" data-tab="settings"><span class="tab-ico">⚙️</span>Settings</button>
+    <button type="button" class="active" data-tab="world"><span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.8 3.8 5.8 3.8 9s-1.3 6.2-3.8 9c-2.5-2.8-3.8-5.8-3.8-9S9.5 5.8 12 3z"/></svg></span>World</button>
+    <button type="button" data-tab="saved"><span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.6 2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 15.9 7.2 18.5l.9-5.4L4.2 9.3l5.4-.8z"/></svg></span>Saved</button>
+    <button type="button" data-tab="convert"><span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></span>Convert</button>
+    <button type="button" data-tab="tools"><span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 3h6"/></svg></span>Tools</button>
+    <button type="button" data-tab="settings"><span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 12h3M11 12h9M4 17h8M16 17h4"/><circle cx="16" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="14" cy="17" r="2"/></svg></span>Settings</button>
   </nav>
 
   <script>
@@ -1733,10 +1749,10 @@
     const dayStatus = (d) => {
       const h = d.getUTCHours();
       const weekend = d.getUTCDay() === 0 || d.getUTCDay() === 6;
-      if (h < 6 || h >= 22) return { icon: "🌙", label: "Night-time", tone: "off", night: true };
-      if (h < 9) return { icon: "🌅", label: "Early morning", tone: "mid", night: false };
-      if (h < 17) return { icon: "☀️", label: weekend ? "Daytime" : "Working hours", tone: "on", night: false };
-      return { icon: "🌇", label: "Evening", tone: "mid", night: false };
+      if (h < 6 || h >= 22) return { mark: "Night", label: "Night-time", tone: "off", night: true };
+      if (h < 9) return { mark: "Morn", label: "Early morning", tone: "mid", night: false };
+      if (h < 17) return { mark: "Day", label: weekend ? "Daytime" : "Working hours", tone: "on", night: false };
+      return { mark: "Eve", label: "Evening", tone: "mid", night: false };
     };
     const greeting = (h) =>
       h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : h < 22 ? "Good evening" : "Good night";
@@ -1948,11 +1964,11 @@
         const day = rd === "Today" ? fmtDate(d) : rd;
         if (day !== r.last.day) { r.day.textContent = day; r.last.day = day; }
         const st = dayStatus(d);
-        if (st.icon !== r.last.dn) {
-          r.dn.textContent = st.icon;
+        if (st.mark !== r.last.dn) {
+          r.dn.textContent = st.mark;
           r.dn.classList.toggle("night", st.night);
           r.dn.title = st.label;
-          r.last.dn = st.icon;
+          r.last.dn = st.mark;
         }
       });
     };
@@ -2035,7 +2051,7 @@
         $(".big", card).textContent = t.ampm ? `${t.main} ${t.ampm}` : t.main;
         const rd = relDay(d, localWall);
         const st = dayStatus(d);
-        $(".sdate", card).textContent = `${st.icon} ${rd === "Today" ? fmtDate(d) : rd + " · " + fmtDate(d)}`;
+        $(".sdate", card).textContent = rd === "Today" ? fmtDate(d) : rd + " · " + fmtDate(d);
         $(".diff", card).textContent = `${fmtOffset(offOf(z))} · ${fmtDiff(z)}`;
         const pill = $(".status", card);
         pill.className = `status ${st.tone}`;
@@ -2117,7 +2133,7 @@
         const d = new Date(inst + off * 60000);
         const st = dayStatus(d);
         return `<div class="card zrow" data-z="${escapeHtml(z)}" tabindex="0">
-          <div class="zdn${st.night ? " night" : ""}" aria-hidden="true">${st.icon}</div>
+          <div class="zdn${st.night ? " night" : ""}" aria-hidden="true">${st.mark}</div>
           <div class="zmain"><strong>${escapeHtml(nameOf(z))}${z === LOCAL_ZONE ? " · you" : ""}</strong><span>${st.label} · ${escapeHtml(info.place)} · ${fmtOffset(off)}</span></div>
           <div class="ztime"><b>${timeText(d)}</b><small>${fmtDate(d)} · ${relText(d, fromWall)}</small></div>
           <span></span>
@@ -2329,7 +2345,7 @@
       }
       const st = dayStatus(d);
       const rd = relDay(d, wallAt(LOCAL_ZONE, now));
-      setText($("#zsDate"), `${st.icon} ${rd === "Today" ? "" : rd + " · "}${fmtDate(d)} · ${st.label}`);
+      setText($("#zsDate"), `${rd === "Today" ? "" : rd + " · "}${fmtDate(d)} · ${st.label}`);
     };
 
     const fillZoneSheet = () => {
@@ -2634,7 +2650,7 @@
     };
     const eventText = (target, now) => {
       const days = Math.round((target - startOfToday(now)) / 86400000);
-      if (days === 0) return { big: "Today", sub: "It’s here 🎉" };
+      if (days === 0) return { big: "Today", sub: "It’s here" };
       if (days < 0) return { big: `${-days} day${days === -1 ? "" : "s"} ago`, sub: "" };
       const mins = Math.floor((target - now) / 60000);
       const h = Math.floor(mins / 60);
@@ -2656,7 +2672,7 @@
       if (new Date(y, month, day).getTime() < startOfToday(now)) y++;
       return `${y}-${pad(month + 1)}-${pad(day)}`;
     };
-    const QUICK_EVENTS = [["🎆", "New Year", 0, 1], ["🎄", "Christmas", 11, 25], ["🎃", "Halloween", 9, 31]];
+    const QUICK_EVENTS = [["New Year", 0, 1], ["Christmas", 11, 25], ["Halloween", 9, 31]];
 
     const updateEvents = (now = Date.now()) => {
       $$("#evList .ev").forEach((row) => {
@@ -2682,9 +2698,9 @@
           <button type="button" class="remove" data-ev-del="${escapeHtml(ev.id)}" aria-label="Remove ${escapeHtml(ev.name)}">✕</button>
         </div>`).join("");
       $("#evQuick").innerHTML = QUICK_EVENTS
-        .map(([icon, name, month, day]) => ({ icon, name, date: nextOn(month, day) }))
+        .map(([name, month, day]) => ({ name, date: nextOn(month, day) }))
         .filter((q) => !events.some((e) => e.name === q.name && e.date === q.date))
-        .map((q) => `<button type="button" class="chip" data-ev-quick="${q.name}" data-date="${q.date}">+ ${q.icon} ${q.name}</button>`)
+        .map((q) => `<button type="button" class="chip" data-ev-quick="${q.name}" data-date="${q.date}">+ ${q.name}</button>`)
         .join("");
       $("#evQuick").hidden = !$("#evQuick").innerHTML;
       updateEvents(now);
@@ -3180,7 +3196,7 @@
     }
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js?v=8").then((reg) => {
+      navigator.serviceWorker.register("./sw.js?v=9").then((reg) => {
         reg.update().catch(() => {});
       }).catch(() => {});
     }
